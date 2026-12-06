@@ -4,7 +4,7 @@ import {
   TransactionStatus,
 } from '../../../domain/transaction/transaction';
 
-export interface TransactionResponse {
+export class TransactionResponse {
   id: string;
   reference: string;
   status: TransactionStatus;
@@ -19,7 +19,9 @@ export interface TransactionResponse {
   currency: 'COP';
 }
 
-export interface FeesResponse extends TransactionFees {
+export class FeesResponse implements TransactionFees {
+  baseFee: number;
+  deliveryFee: number;
   currency: 'COP';
 }
 

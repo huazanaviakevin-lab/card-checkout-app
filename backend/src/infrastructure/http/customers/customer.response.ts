@@ -1,7 +1,7 @@
 import { Customer } from '../../../domain/customer/customer';
 import { maskEmail, maskPhone } from '../../../shared/utils/mask';
 
-export interface CustomerResponse {
+export class CustomerResponse {
   id: string;
   fullName: string;
   email: string;

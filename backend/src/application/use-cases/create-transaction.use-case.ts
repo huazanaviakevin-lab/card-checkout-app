@@ -145,7 +145,7 @@ export class CreateTransactionUseCase {
     );
   }
 
-   private async charge(
+  private async charge(
     transaction: Transaction,
     customer: Customer,
     input: CreateTransactionInput,
