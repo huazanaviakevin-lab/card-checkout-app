@@ -92,7 +92,6 @@ export const fromPromise = async <T, E>(
   }
 };
 
-
 export const fromEffect = async <T, E>(
   effect: Promise<unknown>,
   value: T,

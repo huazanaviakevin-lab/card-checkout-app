@@ -1,6 +1,6 @@
 import { Product } from '../../../domain/product/product';
 
-export interface ProductResponse {
+export class ProductResponse {
   id: string;
   name: string;
   description: string;
