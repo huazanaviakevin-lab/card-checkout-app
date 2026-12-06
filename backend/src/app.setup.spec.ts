@@ -1,8 +1,7 @@
 import { Body, Controller, Get, INestApplication, Post } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { IsString } from 'class-validator';
 import request from 'supertest';
-import { configureApp } from './app.setup';
+import { createTestApp } from './infrastructure/http/utils/test-app.test-helpers';
 
 class EchoDto {
   @IsString()
@@ -22,21 +21,11 @@ class EchoController {
   }
 }
 
-const createApp = async (): Promise<INestApplication> => {
-  const moduleRef = await Test.createTestingModule({
-    controllers: [EchoController],
-  }).compile();
-  const app = moduleRef.createNestApplication();
-  configureApp(app, { corsOrigin: ['http://localhost:5173'] });
-  await app.init();
-  return app;
-};
-
 describe('configureApp', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    app = await createApp();
+    app = await createTestApp({ controllers: [EchoController] });
   });
 
   afterAll(async () => {

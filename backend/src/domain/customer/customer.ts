@@ -1,4 +1,5 @@
 import { err, ok, Result } from '../../shared/result';
+import { normalizeText } from '../../shared/utils/text';
 import { CustomerError, invalidCustomer } from './customer.errors';
 
 export interface CustomerProps {
@@ -16,7 +17,7 @@ export class Customer {
   private constructor(private readonly props: CustomerProps) {}
 
   static create(props: CustomerProps): Result<Customer, CustomerError> {
-    const fullName = props.fullName.trim().replace(/\s+/g, ' ');
+    const fullName = normalizeText(props.fullName);
     const email = props.email.trim().toLowerCase();
     const phone = normalizePhone(props.phone);
 
