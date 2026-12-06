@@ -33,6 +33,7 @@ describe('GetProductByIdUseCase', () => {
     const failing: ProductRepository = {
       findAll: jest.fn(),
       findById: jest.fn().mockRejectedValue(cause),
+      decreaseStock: jest.fn(),
     };
 
     const result = await new GetProductByIdUseCase(failing).execute(product.id);

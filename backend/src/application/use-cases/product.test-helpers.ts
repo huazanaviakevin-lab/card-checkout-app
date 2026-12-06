@@ -14,7 +14,7 @@ export const buildProduct = (overrides: Partial<ProductProps> = {}): Product =>
 
 /** In-memory fake of the ProductRepository port, for use case tests. */
 export class InMemoryProductRepository implements ProductRepository {
-  constructor(private readonly items: Product[] = []) {}
+  constructor(readonly items: Product[] = []) {}
 
   findAll(): Promise<Product[]> {
     return Promise.resolve([...this.items]);
@@ -22,5 +22,18 @@ export class InMemoryProductRepository implements ProductRepository {
 
   findById(id: string): Promise<Product | null> {
     return Promise.resolve(this.items.find((p) => p.id === id) ?? null);
+  }
+
+  decreaseStock(id: string, quantity: number): Promise<boolean> {
+    const index = this.items.findIndex((p) => p.id === id);
+    const product = this.items[index];
+    if (!product || product.stock < quantity) {
+      return Promise.resolve(false);
+    }
+    this.items[index] = Product.create({
+      ...product.toPrimitives(),
+      stock: product.stock - quantity,
+    }).unwrapOr(product);
+    return Promise.resolve(true);
   }
 }

@@ -91,3 +91,10 @@ export const fromPromise = async <T, E>(
     return err(toError(cause));
   }
 };
+
+
+export const fromEffect = async <T, E>(
+  effect: Promise<unknown>,
+  value: T,
+  toError: (cause: unknown) => E,
+): AsyncResult<T, E> => (await fromPromise(effect, toError)).map(() => value);

@@ -68,7 +68,11 @@ describe('DeliveriesController', () => {
         .send(validBody)
         .expect(201);
 
-      expect(response.body).toEqual({ id: NEW_ID, ...validBody });
+      expect(response.body).toEqual({
+        id: NEW_ID,
+        ...validBody,
+        status: 'PENDING',
+      });
     });
 
     it('POST /deliveries answers 400 when a rule is broken', async () => {
@@ -134,6 +138,7 @@ describe('DeliveriesController', () => {
     beforeAll(async () => {
       const deliveries: DeliveryRepository = {
         save: jest.fn().mockRejectedValue(new Error('db down')),
+        update: jest.fn(),
         findById: jest.fn().mockRejectedValue(new Error('db down')),
       };
       app = await createApp(

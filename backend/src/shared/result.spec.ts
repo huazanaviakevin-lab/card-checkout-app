@@ -1,4 +1,13 @@
-import { andThenAsync, Err, err, fromPromise, Ok, ok, Result } from './result';
+import {
+  andThenAsync,
+  Err,
+  err,
+  fromEffect,
+  fromPromise,
+  Ok,
+  ok,
+  Result,
+} from './result';
 
 const parseNumber = (raw: string): Result<number, string> => {
   const value = Number(raw);
@@ -138,5 +147,23 @@ describe('Result', () => {
       );
       expect(result.isErr() && result.error).toBe('wrapped: db down');
     });
+  });
+});
+
+describe('fromEffect', () => {
+  it('continues with the given value when the effect succeeds', async () => {
+    const result = await fromEffect(Promise.resolve(), 'saved', String);
+
+    expect(result.isOk() && result.value).toBe('saved');
+  });
+
+  it('turns a failing effect into an error', async () => {
+    const result = await fromEffect(
+      Promise.reject(new Error('db down')),
+      'saved',
+      (cause) => `failed: ${(cause as Error).message}`,
+    );
+
+    expect(result.isErr() && result.error).toBe('failed: db down');
   });
 });

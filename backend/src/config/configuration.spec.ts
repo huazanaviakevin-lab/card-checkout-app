@@ -17,6 +17,13 @@ describe('buildConfig', () => {
       logging: false,
     });
     expect(config.throttle).toEqual({ ttlMs: 60000, limit: 100 });
+    expect(config.payment).toEqual({
+      apiUrl: '',
+      privateKey: '',
+      integrityKey: '',
+      timeoutMs: 15000,
+    });
+    expect(config.fees).toEqual({ baseFee: 3000, deliveryFee: 10000 });
   });
 
   it('maps every environment variable', () => {
@@ -33,6 +40,12 @@ describe('buildConfig', () => {
       DB_LOGGING: '1',
       THROTTLE_TTL_MS: '1000',
       THROTTLE_LIMIT: '5',
+      PAYMENT_API_URL: 'https://sandbox.example.com/v1/',
+      PAYMENT_PRIVATE_KEY: 'prv_test',
+      PAYMENT_INTEGRITY_KEY: 'integrity_test',
+      PAYMENT_TIMEOUT_MS: '5000',
+      CHECKOUT_BASE_FEE: '2500',
+      CHECKOUT_DELIVERY_FEE: '8000',
     });
 
     expect(config.nodeEnv).toBe('production');
@@ -51,6 +64,13 @@ describe('buildConfig', () => {
       logging: true,
     });
     expect(config.throttle).toEqual({ ttlMs: 1000, limit: 5 });
+    expect(config.payment).toEqual({
+      apiUrl: 'https://sandbox.example.com/v1',
+      privateKey: 'prv_test',
+      integrityKey: 'integrity_test',
+      timeoutMs: 5000,
+    });
+    expect(config.fees).toEqual({ baseFee: 2500, deliveryFee: 8000 });
   });
 
   it('falls back to defaults for non-numeric values', () => {

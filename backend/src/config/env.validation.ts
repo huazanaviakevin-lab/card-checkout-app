@@ -16,4 +16,14 @@ export const envValidationSchema = Joi.object({
 
   THROTTLE_TTL_MS: Joi.number().integer().min(1).default(60000),
   THROTTLE_LIMIT: Joi.number().integer().min(1).default(100),
+
+  PAYMENT_API_URL: Joi.string()
+    .uri({ scheme: ['https'] })
+    .required(),
+  PAYMENT_PRIVATE_KEY: Joi.string().required(),
+  PAYMENT_INTEGRITY_KEY: Joi.string().required(),
+  PAYMENT_TIMEOUT_MS: Joi.number().integer().min(1000).default(15000),
+
+  CHECKOUT_BASE_FEE: Joi.number().integer().min(0).default(3000),
+  CHECKOUT_DELIVERY_FEE: Joi.number().integer().min(0).default(10000),
 });

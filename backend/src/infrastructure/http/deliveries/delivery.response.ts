@@ -6,6 +6,7 @@ export interface DeliveryResponse {
   address: string;
   city: string;
   department: string;
+  status: string;
 }
 
 export const toDeliveryResponse = (delivery: Delivery): DeliveryResponse => ({
@@ -14,4 +15,5 @@ export const toDeliveryResponse = (delivery: Delivery): DeliveryResponse => ({
   address: delivery.address,
   city: delivery.city,
   department: delivery.department,
+  status: delivery.status,
 });

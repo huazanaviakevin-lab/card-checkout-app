@@ -10,4 +10,9 @@ export const PRODUCT_REPOSITORY = Symbol('PRODUCT_REPOSITORY');
 export interface ProductRepository {
   findAll(): Promise<Product[]>;
   findById(id: string): Promise<Product | null>;
+  /**
+   * Takes units out of stock only if enough are left.
+   * Returns false when there was not enough stock.
+   */
+  decreaseStock(id: string, quantity: number): Promise<boolean>;
 }
