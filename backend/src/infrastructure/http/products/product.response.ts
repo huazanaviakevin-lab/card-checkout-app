@@ -6,7 +6,6 @@ export class ProductResponse {
   description: string;
   price: number;
   stock: number;
-  imageUrl: string;
 }
 export const toProductResponse = (product: Product): ProductResponse => ({
   id: product.id,
@@ -14,5 +13,4 @@ export const toProductResponse = (product: Product): ProductResponse => ({
   description: product.description,
   price: product.price,
   stock: product.stock,
-  imageUrl: product.imageUrl,
 });

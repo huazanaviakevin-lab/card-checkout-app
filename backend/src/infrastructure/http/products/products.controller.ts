@@ -1,11 +1,14 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Header, Param, StreamableFile } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
+  ApiProduces,
   ApiTags,
 } from '@nestjs/swagger';
 import { GetProductByIdUseCase } from '../../../application/use-cases/get-product-by-id.use-case';
+import { GetProductImageUseCase } from '../../../application/use-cases/get-product-image.use-case';
 import { GetProductsUseCase } from '../../../application/use-cases/get-products.use-case';
 import { ErrorResponse } from '../utils/error.response';
 import { toHttpResponse, UUID_V4_PIPE } from '../utils/http-response';
@@ -19,6 +22,7 @@ export class ProductsController {
   constructor(
     private readonly getProducts: GetProductsUseCase,
     private readonly getProductById: GetProductByIdUseCase,
+    private readonly getProductImage: GetProductImageUseCase,
   ) {}
 
   @Get()
@@ -41,6 +45,28 @@ export class ProductsController {
     return toHttpResponse(
       await this.getProductById.execute(id),
       toProductResponse,
+      toProductHttpException,
+    );
+  }
+
+  @Get(':id/image')
+  @Header('Cache-Control', 'public, max-age=86400')
+  @Header('Cross-Origin-Resource-Policy', 'cross-origin')
+  @ApiOperation({ summary: 'Get the product image stored in the database' })
+  @ApiProduces('image/webp', 'image/png', 'image/jpeg')
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: 'Invalid id' })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  async findImage(
+    @Param('id', UUID_V4_PIPE) id: string,
+  ): Promise<StreamableFile> {
+    return toHttpResponse(
+      await this.getProductImage.execute(id),
+      (image) =>
+        new StreamableFile(image.content, {
+          type: image.mimeType,
+          length: image.content.length,
+        }),
       toProductHttpException,
     );
   }

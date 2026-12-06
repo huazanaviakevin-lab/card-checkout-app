@@ -1,9 +1,10 @@
-import { AppLayout } from '../shared/ui/AppLayout';
+import { ProductsPage } from '../features/products/ProductsPage';
+import { AppLayout } from '../shared/ui/AppLayout/AppLayout';
 
 export function App() {
   return (
     <AppLayout>
-      <h1>Productos</h1>
+      <ProductsPage />
     </AppLayout>
   );
 }

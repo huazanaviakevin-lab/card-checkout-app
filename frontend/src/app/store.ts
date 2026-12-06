@@ -1,0 +1,23 @@
+import { combineReducers, configureStore } from '@reduxjs/toolkit';
+import { productsReducer } from '../features/products/products.slice';
+import type { ThunkExtra } from './thunk-extra';
+
+export const rootReducer = combineReducers({
+  products: productsReducer,
+});
+
+export type RootState = ReturnType<typeof rootReducer>;
+
+export const createAppStore = (
+  extra: ThunkExtra,
+  preloadedState?: Partial<RootState>,
+) =>
+  configureStore({
+    reducer: rootReducer,
+    preloadedState,
+    middleware: (getDefaultMiddleware) =>
+      getDefaultMiddleware({ thunk: { extraArgument: extra } }),
+  });
+
+export type AppStore = ReturnType<typeof createAppStore>;
+export type AppDispatch = AppStore['dispatch'];

@@ -9,7 +9,6 @@ export const toDomainProduct = (row: ProductOrmEntity): Product =>
     description: row.description,
     price: row.price,
     stock: row.stock,
-    imageUrl: row.imageUrl,
   }).match({
     ok: (product) => product,
     err: (error) => {

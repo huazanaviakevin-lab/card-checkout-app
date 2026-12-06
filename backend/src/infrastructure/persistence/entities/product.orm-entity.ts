@@ -26,8 +26,16 @@ export class ProductOrmEntity {
   @Column({ type: 'integer' })
   stock: number;
 
-  @Column({ name: 'image_url', type: 'varchar', length: 255 })
-  imageUrl: string;
+  @Column({ type: 'text', select: false })
+  image: string;
+
+  @Column({
+    name: 'image_mime_type',
+    type: 'varchar',
+    length: 50,
+    select: false,
+  })
+  imageMimeType: string;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

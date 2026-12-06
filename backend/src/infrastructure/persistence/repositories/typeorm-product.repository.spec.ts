@@ -11,7 +11,6 @@ const buildRow = (
     description: 'Bluetooth over-ear headphones',
     price: 189900,
     stock: 10,
-    imageUrl: '/images/products/headphones.webp',
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
@@ -44,7 +43,6 @@ describe('TypeOrmProductRepository', () => {
         description: 'Bluetooth over-ear headphones',
         price: 189900,
         stock: 10,
-        imageUrl: '/images/products/headphones.webp',
       });
     });
 
@@ -79,6 +77,37 @@ describe('TypeOrmProductRepository', () => {
       );
 
       expect(product).toBeNull();
+    });
+  });
+
+  describe('findImage', () => {
+    it('decodes the base64 image stored for the product', async () => {
+      const findOne = jest
+        .fn()
+        .mockResolvedValue(
+          buildRow({ image: 'UklGRg==', imageMimeType: 'image/webp' }),
+        );
+
+      const image = await buildRepository({ findOne }).findImage(
+        '6f1c2b0e-3a4d-4c5e-9f60-7a8b9c0d1e2f',
+      );
+
+      expect(findOne).toHaveBeenCalledWith({
+        where: { id: '6f1c2b0e-3a4d-4c5e-9f60-7a8b9c0d1e2f' },
+        select: { id: true, image: true, imageMimeType: true },
+      });
+      expect(image?.mimeType).toBe('image/webp');
+      expect(image?.content.toString('latin1')).toBe('RIFF');
+    });
+
+    it('returns null when the product does not exist', async () => {
+      const findOne = jest.fn().mockResolvedValue(null);
+
+      expect(
+        await buildRepository({ findOne }).findImage(
+          '00000000-0000-4000-8000-000000000000',
+        ),
+      ).toBeNull();
     });
   });
 
