@@ -13,5 +13,4 @@ export const toHttpResponse = <T, E, R>(
     },
   });
 
-
 export const UUID_V4_PIPE = new ParseUUIDPipe({ version: '4' });
