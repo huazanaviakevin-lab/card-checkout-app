@@ -21,4 +21,14 @@ export class TypeOrmProductRepository implements ProductRepository {
     const row = await this.repository.findOneBy({ id });
     return row ? toDomainProduct(row) : null;
   }
+
+  async decreaseStock(id: string, quantity: number): Promise<boolean> {
+    const result = await this.repository
+      .createQueryBuilder()
+      .update(ProductOrmEntity)
+      .set({ stock: () => 'stock - :quantity' })
+      .where('id = :id AND stock >= :quantity', { id, quantity })
+      .execute();
+    return (result.affected ?? 0) > 0;
+  }
 }

@@ -32,6 +32,7 @@ describe('GetDeliveryByIdUseCase', () => {
     const cause = new Error('db down');
     const failing: DeliveryRepository = {
       save: jest.fn(),
+      update: jest.fn(),
       findById: jest.fn().mockRejectedValue(cause),
     };
 

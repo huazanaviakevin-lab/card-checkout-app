@@ -12,6 +12,7 @@ const buildRow = (
     address: 'Calle 26 # 68-35, Apto 501',
     city: 'Bogotá',
     department: 'Cundinamarca',
+    status: 'PENDING',
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
@@ -35,6 +36,7 @@ describe('TypeOrmDeliveryRepository', () => {
         address: 'Calle 26 # 68-35, Apto 501',
         city: 'Bogotá',
         department: 'Cundinamarca',
+        status: 'PENDING',
       });
     });
 
@@ -44,6 +46,19 @@ describe('TypeOrmDeliveryRepository', () => {
 
       await expect(buildRepository({ insert }).save(delivery)).rejects.toBe(
         failure,
+      );
+    });
+  });
+
+  describe('update', () => {
+    it('updates the delivery status', async () => {
+      const update = jest.fn().mockResolvedValue(undefined);
+
+      await buildRepository({ update }).update(delivery.assign());
+
+      expect(update).toHaveBeenCalledWith(
+        { id: delivery.id },
+        { status: 'ASSIGNED' },
       );
     });
   });

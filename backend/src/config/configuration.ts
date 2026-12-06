@@ -8,12 +8,26 @@ export interface DatabaseConfig {
   logging: boolean;
 }
 
+export interface PaymentConfig {
+  apiUrl: string;
+  privateKey: string;
+  integrityKey: string;
+  timeoutMs: number;
+}
+
+export interface FeesConfig {
+  baseFee: number;
+  deliveryFee: number;
+}
+
 export interface AppConfig {
   nodeEnv: string;
   port: number;
   corsOrigin: string[];
   database: DatabaseConfig;
   throttle: { ttlMs: number; limit: number };
+  payment: PaymentConfig;
+  fees: FeesConfig;
 }
 
 type Env = Record<string, string | undefined>;
@@ -46,6 +60,16 @@ export const buildConfig = (env: Env = process.env): AppConfig => ({
   throttle: {
     ttlMs: toInt(env.THROTTLE_TTL_MS, 60000),
     limit: toInt(env.THROTTLE_LIMIT, 100),
+  },
+  payment: {
+    apiUrl: (env.PAYMENT_API_URL ?? '').replace(/\/+$/, ''),
+    privateKey: env.PAYMENT_PRIVATE_KEY ?? '',
+    integrityKey: env.PAYMENT_INTEGRITY_KEY ?? '',
+    timeoutMs: toInt(env.PAYMENT_TIMEOUT_MS, 15000),
+  },
+  fees: {
+    baseFee: toInt(env.CHECKOUT_BASE_FEE, 3000),
+    deliveryFee: toInt(env.CHECKOUT_DELIVERY_FEE, 10000),
   },
 });
 

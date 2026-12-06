@@ -21,6 +21,12 @@ export class InMemoryDeliveryRepository implements DeliveryRepository {
     return Promise.resolve();
   }
 
+  update(delivery: Delivery): Promise<void> {
+    const index = this.items.findIndex((d) => d.id === delivery.id);
+    this.items[index] = delivery;
+    return Promise.resolve();
+  }
+
   findById(id: string): Promise<Delivery | null> {
     return Promise.resolve(this.items.find((d) => d.id === id) ?? null);
   }
