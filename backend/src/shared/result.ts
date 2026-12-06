@@ -70,7 +70,6 @@ export const err = <T = never, E = unknown>(error: E): Result<T, E> =>
 
 export type AsyncResult<T, E> = Promise<Result<T, E>>;
 
-
 export const andThenAsync = async <T, U, E, F = E>(
   result: Result<T, E> | AsyncResult<T, E>,
   fn: (value: T) => AsyncResult<U, F> | Result<U, F>,
@@ -81,7 +80,6 @@ export const andThenAsync = async <T, U, E, F = E>(
   }
   return fn(resolved.value);
 };
-
 
 export const fromPromise = async <T, E>(
   promise: Promise<T>,
