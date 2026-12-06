@@ -1,9 +1,11 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
+import { checkoutReducer } from '../features/checkout/checkout.slice';
 import { productsReducer } from '../features/products/products.slice';
 import type { ThunkExtra } from './thunk-extra';
 
 export const rootReducer = combineReducers({
   products: productsReducer,
+  checkout: checkoutReducer,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;

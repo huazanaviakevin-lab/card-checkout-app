@@ -1,0 +1,53 @@
+.checkout-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.checkout-form__section {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checkout-form__legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: var(--space-4);
+  padding: 0;
+  color: var(--color-ink);
+  font-size: var(--font-size-md);
+  font-weight: 700;
+}
+
+.checkout-form__brands {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.checkout-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-3);
+}
+
+.checkout-form__full {
+  grid-column: 1 / -1;
+}
+
+.checkout-form__card-icon {
+  color: var(--color-text-muted);
+}
+
+.checkout-form__secure {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}

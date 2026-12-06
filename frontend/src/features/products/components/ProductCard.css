@@ -81,6 +81,10 @@
   letter-spacing: -0.02em;
 }
 
+.product-card__buy {
+  margin-top: var(--space-3);
+}
+
 .product-card__price-label {
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);

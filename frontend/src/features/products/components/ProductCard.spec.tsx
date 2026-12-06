@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { PRODUCTS } from '../../../test/render';
 import { ProductCard } from './ProductCard';
 
@@ -30,5 +31,29 @@ describe('ProductCard', () => {
 
     expect(screen.getByText('Agotado')).toHaveClass('badge--danger');
     expect(screen.getByRole('article')).toHaveClass('product-card--sold-out');
+  });
+
+  it('has no pay button when it cannot be bought', () => {
+    render(<ProductCard product={available} />);
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('starts the purchase with the pay button', async () => {
+    const onBuy = jest.fn();
+    render(<ProductCard product={available} onBuy={onBuy} />);
+
+    const button = screen.getByRole('button', { name: 'Pagar con tarjeta' });
+    expect(button).toHaveAccessibleDescription('Audífonos inalámbricos');
+
+    await userEvent.click(button);
+
+    expect(onBuy).toHaveBeenCalledWith(available);
+  });
+
+  it('disables the pay button when the product is sold out', () => {
+    render(<ProductCard product={soldOut} onBuy={jest.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Agotado' })).toBeDisabled();
   });
 });
