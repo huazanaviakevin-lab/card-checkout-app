@@ -17,16 +17,27 @@ describe('App', () => {
     expect(await screen.findAllByRole('article')).not.toHaveLength(0);
   });
 
-  it('opens the checkout form from a product', async () => {
+  it('adds products to the cart and opens it from the header', async () => {
+    const user = userEvent.setup();
     renderWithStore(<App />);
 
-    const [payButton] = await screen.findAllByRole('button', {
-      name: 'Pagar con tarjeta',
+    const [addButton] = await screen.findAllByRole('button', {
+      name: 'Agregar al carrito',
     });
-    await userEvent.click(payButton);
+    await user.click(addButton);
+    await user.click(addButton);
+    await user.click(
+      screen.getByRole('button', { name: 'Carrito, 2 productos' }),
+    );
+
+    expect(
+      screen.getByRole('dialog', { name: 'Tu carrito' }),
+    ).toHaveTextContent('Audífonos inalámbricos');
+
+    await user.click(screen.getByRole('button', { name: 'Pagar con tarjeta' }));
 
     expect(
       screen.getByRole('dialog', { name: 'Pagar con tarjeta' }),
-    ).toHaveTextContent('Audífonos inalámbricos');
+    ).toHaveTextContent('2 productos');
   });
 });

@@ -1,0 +1,27 @@
+.cart-modal__lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cart-modal__lines .cart-line:first-child {
+  padding-top: 0;
+}
+
+.cart-modal__subtotal {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--space-4) 0 var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.cart-modal__subtotal strong {
+  color: var(--color-ink);
+  font-size: var(--font-size-lg);
+}
+
+.cart-modal__hint {
+  margin: 0 0 var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}

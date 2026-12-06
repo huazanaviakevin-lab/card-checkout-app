@@ -1,106 +1,124 @@
 import { createAppStore } from '../../app/store';
-import { fakeExtra, PRODUCTS } from '../../test/render';
+import { CARD, DELIVERY } from '../../test/checkout';
+import { FEES, fakeExtra, PRODUCTS } from '../../test/render';
+import { selectCheckoutStep, selectCheckoutTotals } from './checkout.selectors';
 import {
+  cartOpened,
   checkoutClosed,
   checkoutFormSubmitted,
   checkoutReducer,
   checkoutStarted,
+  fetchCheckoutFees,
   initialCheckoutState,
-  quantityChanged,
-  type CardSummary,
-  type DeliveryInfo,
 } from './checkout.slice';
-import {
-  selectCheckoutProduct,
-  selectCheckoutStep,
-  selectMaxQuantity,
-} from './checkout.selectors';
-
-const delivery: DeliveryInfo = {
-  fullName: 'Ana Gómez',
-  email: 'ana@example.com',
-  phone: '3001234567',
-  address: 'Calle 26 # 68-35',
-  city: 'Bogotá',
-  department: 'Cundinamarca',
-};
-const card: CardSummary = {
-  brand: 'VISA',
-  lastFour: '4242',
-  holder: 'ANA GOMEZ',
-  installments: 1,
-};
 
 describe('checkout slice', () => {
-  it('opens the form for a product with one unit', () => {
-    const state = checkoutReducer(
-      { ...initialCheckoutState, quantity: 4 },
-      checkoutStarted('p1'),
+  it('moves between the cart, the form and the summary', () => {
+    let state = checkoutReducer(initialCheckoutState, cartOpened());
+    expect(state.step).toBe('cart');
+
+    state = checkoutReducer(state, checkoutStarted());
+    expect(state.step).toBe('form');
+
+    state = checkoutReducer(
+      state,
+      checkoutFormSubmitted({ delivery: DELIVERY, card: CARD }),
     );
-
-    expect(state).toMatchObject({ step: 'form', productId: 'p1', quantity: 1 });
-  });
-
-  it.each([
-    [3, 3],
-    [0, 1],
-    [25, 10],
-    [2.7, 2],
-  ])('sets the quantity %p as %p', (requested, expected) => {
-    expect(
-      checkoutReducer(initialCheckoutState, quantityChanged(requested))
-        .quantity,
-    ).toBe(expected);
-  });
-
-  it('keeps the delivery and card summary when the form is submitted', () => {
-    const state = checkoutReducer(
-      checkoutReducer(initialCheckoutState, checkoutStarted('p1')),
-      checkoutFormSubmitted({ delivery, card }),
-    );
-
-    expect(state).toMatchObject({ step: 'summary', delivery, card });
+    expect(state).toMatchObject({
+      step: 'summary',
+      delivery: DELIVERY,
+      card: CARD,
+    });
   });
 
   it('goes back to the catalog and forgets the card when closed, keeping the delivery', () => {
     const submitted = checkoutReducer(
-      { ...initialCheckoutState, productId: 'p1', step: 'form' },
-      checkoutFormSubmitted({ delivery, card }),
+      initialCheckoutState,
+      checkoutFormSubmitted({ delivery: DELIVERY, card: CARD }),
     );
 
     expect(checkoutReducer(submitted, checkoutClosed())).toEqual({
       ...initialCheckoutState,
-      delivery,
+      delivery: DELIVERY,
     });
   });
 });
 
-describe('checkout selectors', () => {
-  const [available, soldOut] = PRODUCTS;
-  const storeWith = (productId: string) => {
-    const store = createAppStore(fakeExtra(), {
-      products: { items: PRODUCTS, status: 'succeeded', error: null },
+describe('fetchCheckoutFees', () => {
+  it('stores the fees', async () => {
+    const store = createAppStore(fakeExtra());
+
+    await store.dispatch(fetchCheckoutFees());
+
+    expect(store.getState().checkout).toMatchObject({
+      fees: FEES,
+      feesStatus: 'succeeded',
+      feesError: null,
     });
-    store.dispatch(checkoutStarted(productId));
-    return store.getState();
-  };
-
-  it('finds the product being bought', () => {
-    const state = storeWith(available.id);
-
-    expect(selectCheckoutStep(state)).toBe('form');
-    expect(selectCheckoutProduct(state)).toEqual(available);
   });
 
-  it('limits the quantity to the stock and the purchase maximum', () => {
-    expect(selectMaxQuantity(storeWith(available.id))).toBe(10);
-    expect(selectMaxQuantity(storeWith(soldOut.id))).toBe(0);
+  it('does not ask again once the fees are loaded', async () => {
+    const extra = fakeExtra();
+    const store = createAppStore(extra);
+
+    await store.dispatch(fetchCheckoutFees());
+    await store.dispatch(fetchCheckoutFees());
+
+    expect(extra.checkoutApi.getFees).toHaveBeenCalledTimes(1);
   });
 
-  it('has no product when the id is unknown', () => {
-    const state = storeWith('missing');
+  it('keeps the error message when the request fails', async () => {
+    const store = createAppStore(
+      fakeExtra({
+        checkoutApi: {
+          getFees: jest.fn().mockRejectedValue(new Error('caído')),
+        },
+      }),
+    );
 
-    expect(selectCheckoutProduct(state)).toBeNull();
-    expect(selectMaxQuantity(state)).toBe(0);
+    await store.dispatch(fetchCheckoutFees());
+
+    expect(store.getState().checkout).toMatchObject({
+      feesStatus: 'failed',
+      feesError: 'caído',
+    });
+  });
+
+  it('uses a generic message for unknown errors', async () => {
+    const store = createAppStore(
+      fakeExtra({
+        checkoutApi: { getFees: jest.fn().mockRejectedValue('boom') },
+      }),
+    );
+
+    await store.dispatch(fetchCheckoutFees());
+
+    expect(store.getState().checkout.feesError).toBe('Error inesperado');
+  });
+});
+
+describe('checkout selectors', () => {
+  const [headphones] = PRODUCTS;
+  const stateWith = (fees: typeof FEES | null) =>
+    createAppStore(fakeExtra(), {
+      products: { items: PRODUCTS, status: 'succeeded', error: null },
+      cart: { items: [{ productId: headphones.id, quantity: 2 }] },
+      checkout: { ...initialCheckoutState, step: 'summary', fees },
+    }).getState();
+
+  it('has no totals until the fees are known', () => {
+    expect(selectCheckoutTotals(stateWith(null))).toBeNull();
+  });
+
+  it('adds the fees once to the cart subtotal', () => {
+    const state = stateWith(FEES);
+
+    expect(selectCheckoutStep(state)).toBe('summary');
+    expect(selectCheckoutTotals(state)).toEqual({
+      subtotal: 379800,
+      baseFee: 3000,
+      deliveryFee: 10000,
+      total: 392800,
+    });
   });
 });

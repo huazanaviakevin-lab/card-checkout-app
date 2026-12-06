@@ -33,26 +33,57 @@ describe('ProductCard', () => {
     expect(screen.getByRole('article')).toHaveClass('product-card--sold-out');
   });
 
-  it('has no pay button when it cannot be bought', () => {
+  it('has no cart button when it cannot be bought', () => {
     render(<ProductCard product={available} />);
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('starts the purchase with the pay button', async () => {
-    const onBuy = jest.fn();
-    render(<ProductCard product={available} onBuy={onBuy} />);
+  it('adds the product to the cart', async () => {
+    const onAddToCart = jest.fn();
+    render(<ProductCard product={available} onAddToCart={onAddToCart} />);
 
-    const button = screen.getByRole('button', { name: 'Pagar con tarjeta' });
+    const button = screen.getByRole('button', { name: 'Agregar al carrito' });
     expect(button).toHaveAccessibleDescription('Audífonos inalámbricos');
 
     await userEvent.click(button);
 
-    expect(onBuy).toHaveBeenCalledWith(available);
+    expect(onAddToCart).toHaveBeenCalledWith(available);
   });
 
-  it('disables the pay button when the product is sold out', () => {
-    render(<ProductCard product={soldOut} onBuy={jest.fn()} />);
+  it('shows how many units are already in the cart', () => {
+    render(
+      <ProductCard
+        product={available}
+        onAddToCart={jest.fn()}
+        cartQuantity={2}
+        maxQuantity={10}
+      />,
+    );
+
+    expect(screen.getByText('2 en el carrito')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Agregar al carrito' }),
+    ).toBeEnabled();
+  });
+
+  it('disables the button when the cart already has the maximum', () => {
+    render(
+      <ProductCard
+        product={available}
+        onAddToCart={jest.fn()}
+        cartQuantity={10}
+        maxQuantity={10}
+      />,
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Máximo en el carrito' }),
+    ).toBeDisabled();
+  });
+
+  it('disables the button when the product is sold out', () => {
+    render(<ProductCard product={soldOut} onAddToCart={jest.fn()} />);
 
     expect(screen.getByRole('button', { name: 'Agotado' })).toBeDisabled();
   });
