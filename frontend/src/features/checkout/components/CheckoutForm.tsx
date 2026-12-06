@@ -24,13 +24,23 @@ const INSTALLMENTS = INSTALLMENT_OPTIONS.map((count) => ({
 
 interface CheckoutFormProps {
   initialDelivery: DeliveryInfo | null;
+  /** Only the holder and the installments come back; the number is re-typed. */
+  initialCard?: CardSummary | null;
   onSubmit: (details: { delivery: DeliveryInfo; card: CardSummary }) => void;
 }
 
-export function CheckoutForm({ initialDelivery, onSubmit }: CheckoutFormProps) {
+export function CheckoutForm({
+  initialDelivery,
+  initialCard = null,
+  onSubmit,
+}: CheckoutFormProps) {
   const { values, errors, setField, touchField, submit } = useCheckoutForm({
     ...EMPTY_CHECKOUT_FORM,
     ...initialDelivery,
+    ...(initialCard && {
+      cardHolder: initialCard.holder,
+      installments: String(initialCard.installments),
+    }),
   });
   const brand = detectCardBrand(values.cardNumber);
 

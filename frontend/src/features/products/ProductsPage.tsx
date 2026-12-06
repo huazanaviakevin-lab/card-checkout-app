@@ -3,7 +3,8 @@ import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { Alert } from '../../shared/ui/Alert/Alert';
 import { Button } from '../../shared/ui/Button/Button';
 import { VisuallyHidden } from '../../shared/ui/VisuallyHidden/VisuallyHidden';
-import { checkoutStarted } from '../checkout/checkout.slice';
+import { selectCartItems } from '../cart/cart.selectors';
+import { itemAdded, maxQuantityFor } from '../cart/cart.slice';
 import { ProductCard } from './components/ProductCard';
 import { ProductCardSkeleton } from './components/ProductCardSkeleton';
 import { ProductGrid } from './components/ProductGrid';
@@ -26,6 +27,10 @@ export function ProductsPage() {
   const products = useAppSelector(selectProducts);
   const status = useAppSelector(selectProductsStatus);
   const error = useAppSelector(selectProductsError);
+  const cartItems = useAppSelector(selectCartItems);
+
+  const quantityInCart = (productId: string): number =>
+    cartItems.find((item) => item.productId === productId)?.quantity ?? 0;
 
   useEffect(() => {
     if (status === 'idle') {
@@ -88,7 +93,11 @@ export function ProductsPage() {
               <li key={product.id}>
                 <ProductCard
                   product={product}
-                  onBuy={({ id }) => dispatch(checkoutStarted(id))}
+                  cartQuantity={quantityInCart(product.id)}
+                  maxQuantity={maxQuantityFor(product.stock)}
+                  onAddToCart={({ id, stock }) =>
+                    dispatch(itemAdded({ productId: id, stock }))
+                  }
                 />
               </li>
             ))}

@@ -7,9 +7,10 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 interface AppLayoutProps {
   children: ReactNode;
+  actions?: ReactNode;
 }
 
-export function AppLayout({ children }: AppLayoutProps) {
+export function AppLayout({ children, actions }: AppLayoutProps) {
   return (
     <div className="app-layout">
       <header className="app-layout__header">
@@ -17,10 +18,13 @@ export function AppLayout({ children }: AppLayoutProps) {
           <a className="app-layout__brand" href="/">
             <Logo />
           </a>
-          <p className="app-layout__secure">
-            <LockIcon size={16} />
-            Pago seguro
-          </p>
+          <div className="app-layout__actions">
+            <p className="app-layout__secure">
+              <LockIcon size={16} />
+              Pago seguro
+            </p>
+            {actions}
+          </div>
         </div>
       </header>
       <main className="app-layout__main">{children}</main>

@@ -61,15 +61,18 @@
 }
 
 @media (min-width: 40rem) {
-  .modal-overlay {
+  .modal-overlay--center {
     align-items: center;
     padding: var(--space-6);
+  }
+
+  .modal-overlay--center .modal {
+    border-radius: var(--radius-xl);
   }
 
   .modal {
     max-width: 40rem;
     max-height: 90dvh;
-    border-radius: var(--radius-xl);
   }
 
   .modal__body {

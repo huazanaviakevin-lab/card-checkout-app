@@ -1,7 +1,7 @@
 import { formatCOP } from '../../../shared/utils/currency';
 import { Badge } from '../../../shared/ui/Badge/Badge';
 import { Button } from '../../../shared/ui/Button/Button';
-import { CardIcon } from '../../../shared/ui/icons/icons';
+import { CartIcon } from '../../../shared/ui/icons/icons';
 import type { Product } from '../product';
 import { productImageUrl } from '../product-image';
 import { stockLabel, stockTone } from '../stock-label';
@@ -9,11 +9,26 @@ import './ProductCard.css';
 
 interface ProductCardProps {
   product: Product;
-  onBuy?: (product: Product) => void;
+  onAddToCart?: (product: Product) => void;
+  /** Units of this product already in the cart. */
+  cartQuantity?: number;
+  /** Most units of this product the cart accepts. */
+  maxQuantity?: number;
 }
 
-export function ProductCard({ product, onBuy }: ProductCardProps) {
+const addLabel = (soldOut: boolean, full: boolean): string => {
+  if (soldOut) return 'Agotado';
+  return full ? 'Máximo en el carrito' : 'Agregar al carrito';
+};
+
+export function ProductCard({
+  product,
+  onAddToCart,
+  cartQuantity = 0,
+  maxQuantity = product.stock,
+}: ProductCardProps) {
   const soldOut = product.stock === 0;
+  const full = !soldOut && cartQuantity >= maxQuantity;
   const titleId = `product-${product.id}`;
 
   return (
@@ -44,17 +59,22 @@ export function ProductCard({ product, onBuy }: ProductCardProps) {
           <span className="product-card__price-label">Precio</span>
           {formatCOP(product.price)}
         </p>
-        {onBuy && (
-          <Button
-            className="product-card__buy"
-            fullWidth
-            icon={<CardIcon size={18} />}
-            disabled={soldOut}
-            aria-describedby={titleId}
-            onClick={() => onBuy(product)}
-          >
-            {soldOut ? 'Agotado' : 'Pagar con tarjeta'}
-          </Button>
+        {onAddToCart && (
+          <>
+            <Button
+              className="product-card__buy"
+              fullWidth
+              icon={<CartIcon size={18} />}
+              disabled={soldOut || full}
+              aria-describedby={titleId}
+              onClick={() => onAddToCart(product)}
+            >
+              {addLabel(soldOut, full)}
+            </Button>
+            <p className="product-card__in-cart" aria-live="polite">
+              {cartQuantity > 0 && `${cartQuantity} en el carrito`}
+            </p>
+          </>
         )}
       </div>
     </article>

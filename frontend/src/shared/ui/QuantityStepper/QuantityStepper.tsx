@@ -1,19 +1,21 @@
-import { MinusIcon, PlusIcon } from '../../../shared/ui/icons/icons';
+import { MinusIcon, PlusIcon } from '../icons/icons';
 import './QuantityStepper.css';
 
 interface QuantityStepperProps {
   value: number;
   max: number;
   onChange: (value: number) => void;
+  label?: string;
 }
 
 export function QuantityStepper({
   value,
   max,
   onChange,
+  label = 'Cantidad',
 }: QuantityStepperProps) {
   return (
-    <div className="quantity" role="group" aria-label="Cantidad">
+    <div className="quantity" role="group" aria-label={label}>
       <button
         type="button"
         className="quantity__button"
