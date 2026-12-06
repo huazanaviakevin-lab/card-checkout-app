@@ -1,0 +1,15 @@
+import { render, screen } from '@testing-library/react';
+import { AppLayout } from './AppLayout';
+
+describe('AppLayout', () => {
+  it('shows the brand and renders its content inside main', () => {
+    render(
+      <AppLayout>
+        <p>content</p>
+      </AppLayout>,
+    );
+
+    expect(screen.getByRole('banner')).toHaveTextContent('Checkout');
+    expect(screen.getByRole('main')).toHaveTextContent('content');
+  });
+});
