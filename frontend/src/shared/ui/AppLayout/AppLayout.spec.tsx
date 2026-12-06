@@ -9,7 +9,9 @@ describe('AppLayout', () => {
       </AppLayout>,
     );
 
-    expect(screen.getByRole('banner')).toHaveTextContent('Checkout');
+    expect(
+      screen.getByRole('link', { name: 'Kevin Huaza Shop' }),
+    ).toHaveAttribute('href', '/');
     expect(screen.getByRole('main')).toHaveTextContent('content');
   });
 });

@@ -114,6 +114,7 @@ describe('SettleTransaction', () => {
     const products: ProductRepository = {
       findAll: jest.fn(),
       findById: jest.fn(),
+      findImage: jest.fn(),
       decreaseStock: jest.fn().mockRejectedValue(cause),
     };
     const deliveries: DeliveryRepository = new InMemoryDeliveryRepository();

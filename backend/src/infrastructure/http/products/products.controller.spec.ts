@@ -2,10 +2,12 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { ProductRepository } from '../../../application/ports/product.repository';
 import { GetProductByIdUseCase } from '../../../application/use-cases/get-product-by-id.use-case';
+import { GetProductImageUseCase } from '../../../application/use-cases/get-product-image.use-case';
 import { GetProductsUseCase } from '../../../application/use-cases/get-products.use-case';
 import {
   buildProduct,
   InMemoryProductRepository,
+  PRODUCT_IMAGE,
 } from '../../../application/use-cases/product.test-helpers';
 import { createTestApp } from '../utils/test-app.test-helpers';
 import { ProductsController } from './products.controller';
@@ -28,6 +30,10 @@ const createApp = (repository: ProductRepository): Promise<INestApplication> =>
       {
         provide: GetProductByIdUseCase,
         useValue: new GetProductByIdUseCase(repository),
+      },
+      {
+        provide: GetProductImageUseCase,
+        useValue: new GetProductImageUseCase(repository),
       },
     ],
   });
@@ -73,6 +79,29 @@ describe('ProductsController', () => {
       expect(response.body.message).toBe(`Product ${missingId} not found`);
     });
 
+    it('GET /products/:id/image returns the stored image bytes', async () => {
+      const response = await request(app.getHttpServer())
+        .get(`/api/v1/products/${headphones.id}/image`)
+        .buffer(true)
+        .parse((res, done) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk: Buffer) => chunks.push(chunk));
+          res.on('end', () => done(null, Buffer.concat(chunks)));
+        })
+        .expect(200)
+        .expect('Content-Type', 'image/webp')
+        .expect('Cache-Control', 'public, max-age=86400')
+        .expect('Cross-Origin-Resource-Policy', 'cross-origin');
+
+      expect(response.body).toEqual(PRODUCT_IMAGE.content);
+    });
+
+    it('GET /products/:id/image answers 404 when the product does not exist', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/products/00000000-0000-4000-8000-000000000000/image')
+        .expect(404);
+    });
+
     it('GET /products/:id answers 400 when the id is not a UUID', async () => {
       await request(app.getHttpServer())
         .get('/api/v1/products/not-a-uuid')
@@ -87,6 +116,7 @@ describe('ProductsController', () => {
       const failing: ProductRepository = {
         findAll: jest.fn().mockRejectedValue(new Error('db down')),
         findById: jest.fn().mockRejectedValue(new Error('db down')),
+        findImage: jest.fn().mockRejectedValue(new Error('db down')),
         decreaseStock: jest.fn(),
       };
       app = await createApp(failing);
@@ -108,6 +138,12 @@ describe('ProductsController', () => {
     it('GET /products/:id answers 500', async () => {
       await request(app.getHttpServer())
         .get(`/api/v1/products/${headphones.id}`)
+        .expect(500);
+    });
+
+    it('GET /products/:id/image answers 500', async () => {
+      await request(app.getHttpServer())
+        .get(`/api/v1/products/${headphones.id}/image`)
         .expect(500);
     });
   });
