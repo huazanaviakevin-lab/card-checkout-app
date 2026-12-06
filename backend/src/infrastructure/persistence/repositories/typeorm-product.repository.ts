@@ -5,8 +5,6 @@ import { ProductRepository } from '../../../application/ports/product.repository
 import { Product } from '../../../domain/product/product';
 import { ProductOrmEntity } from '../entities/product.orm-entity';
 import { toDomainProduct } from './product.mapper';
-
-/** Adapter: implements the ProductRepository port with TypeORM + PostgreSQL. */
 @Injectable()
 export class TypeOrmProductRepository implements ProductRepository {
   constructor(

@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import configuration, { AppConfig } from './config/configuration';
 import { envValidationSchema } from './config/env.validation';
+import { CustomersModule } from './infrastructure/http/customers/customers.module';
 import { HealthModule } from './infrastructure/http/health/health.module';
 import { ProductsModule } from './infrastructure/http/products/products.module';
 import { DatabaseModule } from './infrastructure/persistence/database.module';
@@ -27,6 +28,7 @@ import { DatabaseModule } from './infrastructure/persistence/database.module';
     DatabaseModule,
     HealthModule,
     ProductsModule,
+    CustomersModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
