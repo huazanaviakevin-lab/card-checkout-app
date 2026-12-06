@@ -1,4 +1,5 @@
 import { Product, ProductProps } from '../../domain/product/product';
+import { ProductImage } from '../../domain/product/product-image';
 import { ProductRepository } from '../ports/product.repository';
 
 export const buildProduct = (overrides: Partial<ProductProps> = {}): Product =>
@@ -8,13 +9,20 @@ export const buildProduct = (overrides: Partial<ProductProps> = {}): Product =>
     description: 'Bluetooth over-ear headphones',
     price: 189900,
     stock: 10,
-    imageUrl: '/images/products/headphones.webp',
     ...overrides,
   }).unwrapOr(undefined as never);
 
 /** In-memory fake of the ProductRepository port, for use case tests. */
+export const PRODUCT_IMAGE: ProductImage = {
+  mimeType: 'image/webp',
+  content: Buffer.from('RIFF-webp-bytes'),
+};
+
 export class InMemoryProductRepository implements ProductRepository {
-  constructor(readonly items: Product[] = []) {}
+  constructor(
+    readonly items: Product[] = [],
+    private readonly image: ProductImage = PRODUCT_IMAGE,
+  ) {}
 
   findAll(): Promise<Product[]> {
     return Promise.resolve([...this.items]);
@@ -22,6 +30,11 @@ export class InMemoryProductRepository implements ProductRepository {
 
   findById(id: string): Promise<Product | null> {
     return Promise.resolve(this.items.find((p) => p.id === id) ?? null);
+  }
+
+  findImage(productId: string): Promise<ProductImage | null> {
+    const exists = this.items.some((p) => p.id === productId);
+    return Promise.resolve(exists ? this.image : null);
   }
 
   decreaseStock(id: string, quantity: number): Promise<boolean> {

@@ -1,0 +1,18 @@
+.products-page__toolbar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
+}
+
+.products-page__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+}
+
+.products-page__count {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
