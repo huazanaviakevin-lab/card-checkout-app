@@ -1,0 +1,31 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import configuration, { AppConfig } from './config/configuration';
+import { envValidationSchema } from './config/env.validation';
+import { HealthModule } from './infrastructure/http/health/health.module';
+import { DatabaseModule } from './infrastructure/persistence/database.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      load: [configuration],
+      validationSchema: envValidationSchema,
+      validationOptions: { abortEarly: false },
+    }),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const throttle = config.getOrThrow<AppConfig['throttle']>('throttle');
+        return [{ ttl: throttle.ttlMs, limit: throttle.limit }];
+      },
+    }),
+    DatabaseModule,
+    HealthModule,
+  ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+export class AppModule {}
