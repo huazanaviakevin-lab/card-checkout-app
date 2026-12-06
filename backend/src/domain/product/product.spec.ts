@@ -6,7 +6,6 @@ const validProps: ProductProps = {
   description: 'Bluetooth over-ear headphones',
   price: 189900,
   stock: 10,
-  imageUrl: '/images/products/headphones.webp',
 };
 
 describe('Product', () => {
@@ -21,7 +20,6 @@ describe('Product', () => {
       expect(product.description).toBe('Bluetooth over-ear headphones');
       expect(product.price).toBe(189900);
       expect(product.stock).toBe(10);
-      expect(product.imageUrl).toBe('/images/products/headphones.webp');
     });
 
     it('trims the name', () => {

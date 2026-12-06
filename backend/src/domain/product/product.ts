@@ -8,7 +8,6 @@ export interface ProductProps {
   description: string;
   price: number;
   stock: number;
-  imageUrl: string;
 }
 export class Product {
   private constructor(private readonly props: ProductProps) {}
@@ -45,10 +44,6 @@ export class Product {
 
   get stock(): number {
     return this.props.stock;
-  }
-
-  get imageUrl(): string {
-    return this.props.imageUrl;
   }
 
   isInStock(): boolean {

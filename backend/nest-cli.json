@@ -8,10 +8,19 @@
       {
         "name": "@nestjs/swagger",
         "options": {
-          "dtoFileNameSuffix": [".dto.ts", ".response.ts"],
+          "dtoFileNameSuffix": [
+            ".dto.ts",
+            ".response.ts"
+          ],
           "classValidatorShim": true,
           "introspectComments": false
         }
+      }
+    ],
+    "assets": [
+      {
+        "include": "infrastructure/persistence/seeds/images/**/*",
+        "watchAssets": false
       }
     ]
   }
