@@ -23,15 +23,13 @@ const buildRepository = (orm: Partial<Repository<ProductOrmEntity>>) =>
 describe('TypeOrmProductRepository', () => {
   describe('findAll', () => {
     it('returns the rows as domain products ordered by name', async () => {
-      const find = jest
-        .fn()
-        .mockResolvedValue([
-          buildRow(),
-          buildRow({
-            id: '0b9d6c1a-2e3f-4a5b-8c7d-6e5f4a3b2c1d',
-            name: 'Mouse',
-          }),
-        ]);
+      const find = jest.fn().mockResolvedValue([
+        buildRow(),
+        buildRow({
+          id: '0b9d6c1a-2e3f-4a5b-8c7d-6e5f4a3b2c1d',
+          name: 'Mouse',
+        }),
+      ]);
 
       const products = await buildRepository({ find }).findAll();
 

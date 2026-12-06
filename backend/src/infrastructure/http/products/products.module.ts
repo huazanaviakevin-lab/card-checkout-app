@@ -10,10 +10,6 @@ import { ProductOrmEntity } from '../../persistence/entities/product.orm-entity'
 import { TypeOrmProductRepository } from '../../persistence/repositories/typeorm-product.repository';
 import { ProductsController } from './products.controller';
 
-/**
- * Wires the products feature: binds the ProductRepository port to its
- * TypeORM adapter and builds the use cases (which stay framework-free).
- */
 @Module({
   imports: [TypeOrmModule.forFeature([ProductOrmEntity])],
   controllers: [ProductsController],
