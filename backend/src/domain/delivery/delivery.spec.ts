@@ -6,6 +6,7 @@ const validProps: DeliveryProps = {
   address: 'Calle 26 # 68-35, Apto 501',
   city: 'Bogotá',
   department: 'Cundinamarca',
+  status: 'PENDING',
 };
 
 const create = (overrides: Partial<DeliveryProps> = {}) =>
@@ -27,6 +28,24 @@ describe('Delivery', () => {
       expect(delivery.address).toBe('Calle 26 # 68-35, Apto 501');
       expect(delivery.city).toBe('Bogotá');
       expect(delivery.department).toBe('Cundinamarca');
+      expect(delivery.status).toBe('PENDING');
+    });
+
+    it('starts as PENDING when no status is given', () => {
+      const { status: _omitted, ...withoutStatus } = validProps;
+
+      const result = Delivery.create(withoutStatus);
+
+      expect(result.isOk() && result.value.status).toBe('PENDING');
+    });
+
+    it('rejects an unknown status', () => {
+      const result = create({ status: 'LOST' as never });
+
+      expect(result.isErr() && result.error).toEqual({
+        type: 'INVALID_DELIVERY',
+        reason: 'unknown status LOST',
+      });
     });
 
     it('cleans repeated spaces in the text fields', () => {
@@ -71,6 +90,18 @@ describe('Delivery', () => {
         type: 'INVALID_DELIVERY',
         reason,
       });
+    });
+  });
+
+  describe('assign', () => {
+    it('returns an ASSIGNED copy without changing the original', () => {
+      const delivery = create().unwrapOr(undefined as never);
+
+      const assigned = delivery.assign();
+
+      expect(assigned.status).toBe('ASSIGNED');
+      expect(assigned.id).toBe(delivery.id);
+      expect(delivery.status).toBe('PENDING');
     });
   });
 });

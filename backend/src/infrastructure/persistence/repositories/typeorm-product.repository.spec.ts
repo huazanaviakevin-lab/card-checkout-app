@@ -81,4 +81,43 @@ describe('TypeOrmProductRepository', () => {
       expect(product).toBeNull();
     });
   });
+
+  describe('decreaseStock', () => {
+    const buildQuery = (affected: number | undefined) => {
+      const query = {
+        update: jest.fn().mockReturnThis(),
+        set: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        execute: jest.fn().mockResolvedValue({ affected }),
+      };
+      return { query, createQueryBuilder: jest.fn().mockReturnValue(query) };
+    };
+
+    it('subtracts the units only when there is enough stock', async () => {
+      const { query, createQueryBuilder } = buildQuery(1);
+
+      const decreased = await buildRepository({
+        createQueryBuilder,
+      }).decreaseStock('6f1c2b0e-3a4d-4c5e-9f60-7a8b9c0d1e2f', 2);
+
+      expect(decreased).toBe(true);
+      expect(query.where).toHaveBeenCalledWith(
+        'id = :id AND stock >= :quantity',
+        { id: '6f1c2b0e-3a4d-4c5e-9f60-7a8b9c0d1e2f', quantity: 2 },
+      );
+    });
+
+    it.each([0, undefined])(
+      'returns false when no row was updated (%p)',
+      async (affected) => {
+        const { createQueryBuilder } = buildQuery(affected);
+
+        const decreased = await buildRepository({
+          createQueryBuilder,
+        }).decreaseStock('6f1c2b0e-3a4d-4c5e-9f60-7a8b9c0d1e2f', 99);
+
+        expect(decreased).toBe(false);
+      },
+    );
+  });
 });
