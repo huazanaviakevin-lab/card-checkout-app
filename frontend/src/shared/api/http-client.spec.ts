@@ -17,6 +17,27 @@ describe('createHttpClient', () => {
     expect(data).toEqual([1, 2]);
     expect(fetchFn).toHaveBeenCalledWith('https://api.test/v1/products', {
       headers: { Accept: 'application/json' },
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it('POSTs a JSON body and reads the JSON answer', async () => {
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValue(jsonResponse(201, { id: 'c1' }));
+    const http = createHttpClient('https://api.test/v1', fetchFn);
+
+    const data = await http.post<{ id: string }>('/customers', { name: 'Ana' });
+
+    expect(data).toEqual({ id: 'c1' });
+    expect(fetchFn).toHaveBeenCalledWith('https://api.test/v1/customers', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name: 'Ana' }),
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -51,6 +72,24 @@ describe('createHttpClient', () => {
     await expect(http.get('/x')).rejects.toMatchObject({
       status: 502,
       message: 'Request failed with status 502',
+    });
+  });
+
+  it('gives up when the server takes too long to answer', async () => {
+    const http = createHttpClient(
+      'https://api.test',
+      (_, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(init.signal?.reason),
+          );
+        }),
+      10,
+    );
+
+    await expect(http.get('/x')).rejects.toMatchObject({
+      status: 0,
+      message: 'El servidor tardó demasiado en responder',
     });
   });
 

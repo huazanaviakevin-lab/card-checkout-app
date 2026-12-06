@@ -31,9 +31,13 @@ import { ProductRepository } from '../ports/product.repository';
 import { TransactionRepository } from '../ports/transaction.repository';
 import { SettleTransaction } from './settle-transaction';
 
-export interface CreateTransactionInput {
+export interface CreateTransactionItemInput {
   productId: string;
   quantity: number;
+}
+
+export interface CreateTransactionInput {
+  items: CreateTransactionItemInput[];
   customerId: string;
   deliveryId: string;
   cardToken: string;
@@ -43,10 +47,17 @@ export interface CreateTransactionInput {
 }
 
 interface PurchaseContext {
-  product: Product;
+  products: Product[];
   customer: Customer;
   delivery: Delivery;
 }
+
+
+const collect = <T, E>(results: Result<T, E>[]): Result<T[], E> =>
+  results.reduce<Result<T[], E>>(
+    (all, result) => all.andThen((values) => result.map((v) => [...values, v])),
+    ok([]),
+  );
 
 export class CreateTransactionUseCase {
   constructor(
@@ -78,10 +89,14 @@ export class CreateTransactionUseCase {
   private async loadContext(
     input: CreateTransactionInput,
   ): AsyncResult<PurchaseContext, TransactionError> {
-    const [product, customer, delivery] = await Promise.all([
-      this.find(this.products.findById(input.productId), () =>
-        transactionProductNotFound(input.productId),
-      ),
+    const [products, customer, delivery] = await Promise.all([
+      Promise.all(
+        input.items.map(({ productId }) =>
+          this.find(this.products.findById(productId), () =>
+            transactionProductNotFound(productId),
+          ),
+        ),
+      ).then(collect),
       this.find(this.customers.findById(input.customerId), () =>
         transactionCustomerNotFound(input.customerId),
       ),
@@ -90,9 +105,9 @@ export class CreateTransactionUseCase {
       ),
     ]);
 
-    return product.andThen((p) =>
+    return products.andThen((p) =>
       customer.andThen((c) =>
-        delivery.map((d) => ({ product: p, customer: c, delivery: d })),
+        delivery.map((d) => ({ products: p, customer: c, delivery: d })),
       ),
     );
   }
@@ -108,7 +123,7 @@ export class CreateTransactionUseCase {
   }
 
   private openTransaction(
-    { product, customer, delivery }: PurchaseContext,
+    { products, customer, delivery }: PurchaseContext,
     input: CreateTransactionInput,
   ): Result<Transaction, TransactionError> {
     if (delivery.customerId !== customer.id) {
@@ -122,17 +137,28 @@ export class CreateTransactionUseCase {
 
     return Transaction.open({
       id: this.generateId(),
-      productId: product.id,
       customerId: customer.id,
       deliveryId: delivery.id,
-      quantity: input.quantity,
-      unitPrice: product.price,
+      items: input.items.map((item, index) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        unitPrice: products[index].price,
+      })),
       fees: this.fees,
-    }).andThen((transaction) =>
-      product.stock < transaction.quantity
-        ? err(insufficientStock(product.id, product.stock, input.quantity))
-        : ok(transaction),
-    );
+    }).andThen((transaction) => {
+      const short = input.items.findIndex(
+        (item, index) => products[index].stock < item.quantity,
+      );
+      return short === -1
+        ? ok(transaction)
+        : err(
+            insufficientStock(
+              products[short].id,
+              products[short].stock,
+              input.items[short].quantity,
+            ),
+          );
+    });
   }
 
   private save(

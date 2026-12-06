@@ -8,7 +8,7 @@ import type { RequestStatus } from '../products/products.slice';
 import type { CardBrand } from './card';
 import type { CheckoutFees } from './checkout.api';
 
-export type CheckoutStep = 'catalog' | 'cart' | 'form' | 'summary';
+export type CheckoutStep = 'catalog' | 'cart' | 'form' | 'summary' | 'result';
 
 export interface DeliveryInfo {
   fullName: string;
@@ -87,6 +87,9 @@ const checkoutSlice = createSlice({
       state.delivery = action.payload.delivery;
       state.card = action.payload.card;
     },
+    checkoutResultShown(state) {
+      state.step = 'result';
+    },
     checkoutClosed(state) {
       state.step = 'catalog';
       state.card = null;
@@ -113,6 +116,7 @@ export const {
   cartOpened,
   checkoutStarted,
   checkoutFormSubmitted,
+  checkoutResultShown,
   checkoutClosed,
 } = checkoutSlice.actions;
 

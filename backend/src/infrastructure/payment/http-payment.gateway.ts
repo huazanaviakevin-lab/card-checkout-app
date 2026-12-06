@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { createHash } from 'crypto';
 import {
+  AcceptanceTokens,
   CardPaymentRequest,
   PaymentGateway,
   PaymentResult,
@@ -16,6 +17,21 @@ const CURRENCY = 'COP';
 interface ProviderTransaction {
   data?: { id?: unknown; status?: unknown };
 }
+
+interface ProviderAcceptance {
+  acceptance_token?: unknown;
+  permalink?: unknown;
+}
+
+interface ProviderMerchant {
+  data?: {
+    presigned_acceptance?: ProviderAcceptance;
+    presigned_personal_data_auth?: ProviderAcceptance;
+  };
+}
+
+const isText = (value: unknown): value is string =>
+  typeof value === 'string' && value.length > 0;
 
 export class PaymentProviderError extends Error {
   constructor(
@@ -48,36 +64,67 @@ export class HttpPaymentGateway implements PaymentGateway {
     private readonly fetchFn: typeof fetch = fetch,
   ) {}
 
-  payWithCard(request: CardPaymentRequest): Promise<PaymentResult> {
-    return this.call('POST', '/transactions', {
-      acceptance_token: request.acceptanceToken,
-      accept_personal_auth: request.acceptPersonalAuth,
-      amount_in_cents: request.amountInCents,
-      currency: CURRENCY,
-      signature: buildIntegritySignature(
-        request.reference,
-        request.amountInCents,
-        this.config.integrityKey,
-      ),
-      customer_email: request.customerEmail,
-      reference: request.reference,
-      payment_method: {
-        type: 'CARD',
-        token: request.cardToken,
-        installments: request.installments,
-      },
-    });
+  async payWithCard(request: CardPaymentRequest): Promise<PaymentResult> {
+    return toPaymentResult(
+      await this.call('POST', '/transactions', {
+        acceptance_token: request.acceptanceToken,
+        accept_personal_auth: request.acceptPersonalAuth,
+        amount_in_cents: request.amountInCents,
+        currency: CURRENCY,
+        signature: buildIntegritySignature(
+          request.reference,
+          request.amountInCents,
+          this.config.integrityKey,
+        ),
+        customer_email: request.customerEmail,
+        reference: request.reference,
+        payment_method: {
+          type: 'CARD',
+          token: request.cardToken,
+          installments: request.installments,
+        },
+      }),
+    );
   }
 
-  findPayment(id: string): Promise<PaymentResult> {
-    return this.call('GET', `/transactions/${encodeURIComponent(id)}`);
+  async findPayment(id: string): Promise<PaymentResult> {
+    return toPaymentResult(
+      await this.call('GET', `/transactions/${encodeURIComponent(id)}`),
+    );
+  }
+
+  /** The merchant is found by its public key; the tokens are single use. */
+  async getAcceptanceTokens(): Promise<AcceptanceTokens> {
+    const payload = (await this.call(
+      'GET',
+      `/merchants/${encodeURIComponent(this.config.publicKey)}`,
+    )) as ProviderMerchant;
+    const terms = payload.data?.presigned_acceptance;
+    const personalData = payload.data?.presigned_personal_data_auth;
+    const values = [
+      terms?.acceptance_token,
+      terms?.permalink,
+      personalData?.acceptance_token,
+      personalData?.permalink,
+    ];
+    if (!values.every(isText)) {
+      throw new PaymentProviderError('Unexpected payment provider response');
+    }
+    const [acceptanceToken, termsUrl, personalDataAuthToken, policyUrl] =
+      values;
+    return {
+      acceptanceToken,
+      termsUrl,
+      personalDataAuthToken,
+      personalDataPolicyUrl: policyUrl,
+    };
   }
 
   private async call(
     method: 'GET' | 'POST',
     path: string,
     body?: unknown,
-  ): Promise<PaymentResult> {
+  ): Promise<unknown> {
     let response: Response;
     try {
       response = await this.fetchFn(`${this.config.apiUrl}${path}`, {
@@ -94,8 +141,7 @@ export class HttpPaymentGateway implements PaymentGateway {
       throw new PaymentProviderError('Payment provider is unreachable');
     }
 
-    const payload = (await response.json().catch(() => ({}))) as
-      ProviderTransaction | Record<string, unknown>;
+    const payload: unknown = await response.json().catch(() => ({}));
 
     if (!response.ok) {
       this.logger.error(
@@ -107,10 +153,14 @@ export class HttpPaymentGateway implements PaymentGateway {
       );
     }
 
-    const data = (payload as ProviderTransaction).data;
-    if (typeof data?.id !== 'string' || !isStatus(data.status)) {
-      throw new PaymentProviderError('Unexpected payment provider response');
-    }
-    return { id: data.id, status: data.status };
+    return payload;
   }
 }
+
+const toPaymentResult = (payload: unknown): PaymentResult => {
+  const data = (payload as ProviderTransaction).data;
+  if (typeof data?.id !== 'string' || !isStatus(data.status)) {
+    throw new PaymentProviderError('Unexpected payment provider response');
+  }
+  return { id: data.id, status: data.status };
+};

@@ -4,15 +4,21 @@ import {
   TransactionStatus,
 } from '../../../domain/transaction/transaction';
 
+export class TransactionItemResponse {
+  productId: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
 export class TransactionResponse {
   id: string;
   reference: string;
   status: TransactionStatus;
-  productId: string;
   customerId: string;
   deliveryId: string;
-  quantity: number;
-  unitPrice: number;
+  items: TransactionItemResponse[];
+  subtotal: number;
   baseFee: number;
   deliveryFee: number;
   total: number;
@@ -31,11 +37,13 @@ export const toTransactionResponse = (
   id: transaction.id,
   reference: transaction.reference,
   status: transaction.status,
-  productId: transaction.productId,
   customerId: transaction.customerId,
   deliveryId: transaction.deliveryId,
-  quantity: transaction.quantity,
-  unitPrice: transaction.unitPrice,
+  items: transaction.items.map((item) => ({
+    ...item,
+    lineTotal: item.unitPrice * item.quantity,
+  })),
+  subtotal: transaction.subtotal,
   baseFee: transaction.baseFee,
   deliveryFee: transaction.deliveryFee,
   total: transaction.total,

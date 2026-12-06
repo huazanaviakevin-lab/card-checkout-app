@@ -25,9 +25,9 @@ import {
 import { CreateTransactionUseCase } from '../../../application/use-cases/create-transaction.use-case';
 import { GetTransactionByIdUseCase } from '../../../application/use-cases/get-transaction-by-id.use-case';
 import { SettleTransaction } from '../../../application/use-cases/settle-transaction';
-import { FeesConfig, PaymentConfig } from '../../../config/configuration';
+import { FeesConfig } from '../../../config/configuration';
 import { TransactionFees } from '../../../domain/transaction/transaction';
-import { HttpPaymentGateway } from '../../payment/http-payment.gateway';
+import { PaymentModule } from '../../payment/payment.module';
 import { CustomerOrmEntity } from '../../persistence/entities/customer.orm-entity';
 import { DeliveryOrmEntity } from '../../persistence/entities/delivery.orm-entity';
 import { ProductOrmEntity } from '../../persistence/entities/product.orm-entity';
@@ -40,6 +40,7 @@ import { TransactionsController } from './transactions.controller';
 
 @Module({
   imports: [
+    PaymentModule,
     TypeOrmModule.forFeature([
       TransactionOrmEntity,
       ProductOrmEntity,
@@ -53,12 +54,6 @@ import { TransactionsController } from './transactions.controller';
     { provide: PRODUCT_REPOSITORY, useClass: TypeOrmProductRepository },
     { provide: CUSTOMER_REPOSITORY, useClass: TypeOrmCustomerRepository },
     { provide: DELIVERY_REPOSITORY, useClass: TypeOrmDeliveryRepository },
-    {
-      provide: PAYMENT_GATEWAY,
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) =>
-        new HttpPaymentGateway(config.getOrThrow<PaymentConfig>('payment')),
-    },
     {
       provide: CHECKOUT_FEES,
       inject: [ConfigService],

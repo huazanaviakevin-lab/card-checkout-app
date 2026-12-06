@@ -1,0 +1,100 @@
+.payment-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-4) 0 var(--space-2);
+  text-align: center;
+}
+
+.payment-result__icon {
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin-bottom: var(--space-4);
+  border-radius: 50%;
+}
+
+.payment-result--success .payment-result__icon {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.payment-result--danger .payment-result__icon {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.payment-result--warning .payment-result__icon {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.payment-result__title {
+  margin: 0 0 var(--space-2);
+  color: var(--color-ink);
+  font-size: var(--font-size-xl);
+  font-weight: 800;
+}
+
+.payment-result__message {
+  max-width: 26rem;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.payment-result__spinner {
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: var(--space-5);
+  border: 4px solid var(--color-primary-soft);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: payment-spin 0.9s linear infinite;
+}
+
+.payment-result__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-6) 0 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.payment-result__details > div {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.payment-result__details dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-ink);
+  font-weight: 600;
+  text-align: right;
+}
+
+.payment-result__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+@keyframes payment-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payment-result__spinner {
+    animation-duration: 3s;
+  }
+}

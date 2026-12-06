@@ -68,4 +68,21 @@ describe('Modal', () => {
       'modal-overlay--bottom',
     );
   });
+
+  it('cannot be closed when it is not dismissible', async () => {
+    const onClose = jest.fn();
+    render(
+      <Modal title="Procesando" dismissible={false} onClose={onClose}>
+        <p>espera</p>
+      </Modal>,
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Cerrar' }),
+    ).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('dialog').parentElement!);
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

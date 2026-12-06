@@ -17,13 +17,26 @@ const FIELDS: [string, keyof typeof VALID_FORM][] = [
   ['Departamento', 'department'],
 ];
 
-const renderForm = (initialDelivery: DeliveryInfo | null = null) => {
+const renderForm = (
+  initialDelivery: DeliveryInfo | null = null,
+  props: { submitting?: boolean; submitError?: string | null } = {},
+) => {
   const onSubmit = jest.fn();
   const user = userEvent.setup();
   render(
-    <CheckoutForm initialDelivery={initialDelivery} onSubmit={onSubmit} />,
+    <CheckoutForm
+      initialDelivery={initialDelivery}
+      onSubmit={onSubmit}
+      {...props}
+    />,
   );
   return { onSubmit, user };
+};
+
+const fillForm = async (user: ReturnType<typeof userEvent.setup>) => {
+  for (const [label, key] of FIELDS) {
+    await user.type(field(label), VALID_FORM[key]);
+  }
 };
 
 const field = (label: string) => screen.getByLabelText(label);
@@ -69,31 +82,58 @@ describe('CheckoutForm', () => {
     expect(screen.getByText('Ingresa tu nombre completo')).toBeInTheDocument();
   });
 
-  it('submits the delivery and only a summary of the card', async () => {
+  it('submits the delivery, a summary of the card and the card for tokenizing', async () => {
     const { user, onSubmit } = renderForm();
 
-    for (const [label, key] of FIELDS) {
-      await user.type(field(label), VALID_FORM[key]);
-    }
+    await fillForm(user);
     await user.selectOptions(field('Cuotas'), '6');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
 
-    expect(onSubmit).toHaveBeenCalledWith({
-      delivery: {
-        fullName: 'Ana María Gómez',
-        email: 'ana@example.com',
-        phone: '3001234567',
-        address: 'Calle 26 # 68-35',
-        city: 'Bogotá',
-        department: 'Cundinamarca',
+    expect(onSubmit).toHaveBeenCalledWith(
+      {
+        delivery: {
+          fullName: 'Ana María Gómez',
+          email: 'ana@example.com',
+          phone: '3001234567',
+          address: 'Calle 26 # 68-35',
+          city: 'Bogotá',
+          department: 'Cundinamarca',
+        },
+        card: {
+          brand: 'VISA',
+          lastFour: '4242',
+          holder: 'ANA GOMEZ',
+          installments: 6,
+        },
       },
-      card: {
-        brand: 'VISA',
-        lastFour: '4242',
+      {
+        number: '4242424242424242',
+        cvc: '123',
+        expMonth: '12',
+        expYear: '28',
         holder: 'ANA GOMEZ',
-        installments: 6,
       },
-    });
+    );
+  });
+
+  it('does not submit twice while the card is being validated', async () => {
+    const { user, onSubmit } = renderForm(null, { submitting: true });
+
+    await fillForm(user);
+    const button = screen.getByRole('button', { name: 'Validando tarjeta…' });
+    expect(button).toBeDisabled();
+
+    await user.type(field('Departamento'), '{Enter}');
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('shows the error of the card validation', () => {
+    renderForm(null, { submitError: 'No pudimos validar la tarjeta.' });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'No pudimos validar la tarjeta.',
+    );
   });
 
   it('fills the delivery fields with the previous data', () => {

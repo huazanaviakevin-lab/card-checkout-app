@@ -3,7 +3,13 @@ import { Button } from '../../../shared/ui/Button/Button';
 import { CardIcon, LockIcon } from '../../../shared/ui/icons/icons';
 import { SelectField } from '../../../shared/ui/SelectField/SelectField';
 import { TextField } from '../../../shared/ui/TextField/TextField';
-import { detectCardBrand, type CardBrand } from '../card';
+import { Alert } from '../../../shared/ui/Alert/Alert';
+import {
+  detectCardBrand,
+  toCardData,
+  type CardBrand,
+  type CardData,
+} from '../card';
 import {
   EMPTY_CHECKOUT_FORM,
   INSTALLMENT_OPTIONS,
@@ -26,12 +32,20 @@ interface CheckoutFormProps {
   initialDelivery: DeliveryInfo | null;
   /** Only the holder and the installments come back; the number is re-typed. */
   initialCard?: CardSummary | null;
-  onSubmit: (details: { delivery: DeliveryInfo; card: CardSummary }) => void;
+  /** True while the card is being tokenized. */
+  submitting?: boolean;
+  submitError?: string | null;
+  onSubmit: (
+    details: { delivery: DeliveryInfo; card: CardSummary },
+    card: CardData,
+  ) => void;
 }
 
 export function CheckoutForm({
   initialDelivery,
   initialCard = null,
+  submitting = false,
+  submitError = null,
   onSubmit,
 }: CheckoutFormProps) {
   const { values, errors, setField, touchField, submit } = useCheckoutForm({
@@ -61,7 +75,8 @@ export function CheckoutForm({
       (element as HTMLElement | null)?.focus();
       return;
     }
-    onSubmit(toCheckoutDetails(values));
+    if (submitting) return;
+    onSubmit(toCheckoutDetails(values), toCardData(values));
   };
 
   return (
@@ -176,8 +191,10 @@ export function CheckoutForm({
         No guardamos el número de tu tarjeta ni el CVC.
       </p>
 
-      <Button type="submit" size="lg" fullWidth>
-        Continuar
+      {submitError && <Alert tone="error" title={submitError} />}
+
+      <Button type="submit" size="lg" fullWidth disabled={submitting}>
+        {submitting ? 'Validando tarjeta…' : 'Continuar'}
       </Button>
     </form>
   );

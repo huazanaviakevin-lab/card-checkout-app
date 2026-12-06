@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Alert } from '../../../shared/ui/Alert/Alert';
 import { Button } from '../../../shared/ui/Button/Button';
@@ -8,6 +8,8 @@ import { Skeleton } from '../../../shared/ui/Skeleton/Skeleton';
 import { VisuallyHidden } from '../../../shared/ui/VisuallyHidden/VisuallyHidden';
 import { formatCOP } from '../../../shared/utils/currency';
 import { selectCartLines } from '../../cart/cart.selectors';
+import { selectPayment } from '../../payment/payment.selectors';
+import { payOrder } from '../../payment/payment.thunks';
 import { productImageUrl } from '../../products/product-image';
 import { selectCheckout, selectCheckoutTotals } from '../checkout.selectors';
 import {
@@ -30,6 +32,9 @@ export function CheckoutSummary() {
     useAppSelector(selectCheckout);
   const lines = useAppSelector(selectCartLines);
   const totals = useAppSelector(selectCheckoutTotals);
+  const { acceptance, cardToken } = useAppSelector(selectPayment);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedData, setAcceptedData] = useState(false);
   const visible = step === 'summary' && card && delivery && lines.length > 0;
 
   useEffect(() => {
@@ -41,7 +46,6 @@ export function CheckoutSummary() {
   return (
     <Modal
       title="Resumen de tu compra"
-      placement="bottom"
       onClose={() => dispatch(checkoutClosed())}
     >
       <section className="summary__section" aria-labelledby="summary-items">
@@ -129,10 +133,6 @@ export function CheckoutSummary() {
               <dd>{formatCOP(totals.subtotal)}</dd>
             </div>
             <div>
-              <dt>Tarifa base</dt>
-              <dd>{formatCOP(totals.baseFee)}</dd>
-            </div>
-            <div>
               <dt>
                 <TruckIcon size={16} /> Envío
               </dt>
@@ -153,12 +153,51 @@ export function CheckoutSummary() {
         )}
       </section>
 
+      {acceptance && (
+        <fieldset className="summary__consent">
+          <legend className="summary__heading">Autorizaciones</legend>
+          <label className="summary__check">
+            <input
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(event) => setAcceptedTerms(event.target.checked)}
+            />
+            <span>
+              Acepto los{' '}
+              <a href={acceptance.termsUrl} target="_blank" rel="noreferrer">
+                términos y condiciones
+              </a>{' '}
+              del proveedor de pagos.
+            </span>
+          </label>
+          <label className="summary__check">
+            <input
+              type="checkbox"
+              checked={acceptedData}
+              onChange={(event) => setAcceptedData(event.target.checked)}
+            />
+            <span>
+              Autorizo el{' '}
+              <a
+                href={acceptance.personalDataPolicyUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                tratamiento de mis datos personales
+              </a>
+              .
+            </span>
+          </label>
+        </fieldset>
+      )}
+
       <div className="summary__actions">
         <Button
           size="lg"
           fullWidth
           icon={<LockIcon size={18} />}
-          disabled={!totals}
+          disabled={!totals || !cardToken || !acceptedTerms || !acceptedData}
+          onClick={() => void dispatch(payOrder())}
         >
           {totals ? `Pagar ${formatCOP(totals.total)}` : 'Pagar'}
         </Button>

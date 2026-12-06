@@ -4,7 +4,10 @@ import { createProductsApi } from './products.api';
 
 describe('createProductsApi', () => {
   it('reads the products from GET /products', async () => {
-    const http: HttpClient = { get: jest.fn().mockResolvedValue(PRODUCTS) };
+    const http: HttpClient = {
+      get: jest.fn().mockResolvedValue(PRODUCTS),
+      post: jest.fn(),
+    };
 
     const products = await createProductsApi(http).getProducts();
 

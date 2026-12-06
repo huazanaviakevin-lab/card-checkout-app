@@ -10,6 +10,7 @@ export class HttpError extends Error {
 
 export interface HttpClient {
   get<T>(path: string): Promise<T>;
+  post<T>(path: string, body: unknown): Promise<T>;
 }
 
 interface ErrorBody {
@@ -24,22 +25,47 @@ const readErrorMessage = async (response: Response): Promise<string> => {
   return message ?? `Request failed with status ${response.status}`;
 };
 
+export const REQUEST_TIMEOUT_MS = 30_000;
+
 export const createHttpClient = (
   baseUrl: string,
   fetchFn: typeof fetch = (...args) => fetch(...args),
-): HttpClient => ({
-  async get<T>(path: string): Promise<T> {
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): HttpClient => {
+  async function request<T>(path: string, init: RequestInit): Promise<T> {
     let response: Response;
     try {
       response = await fetchFn(`${baseUrl}${path}`, {
-        headers: { Accept: 'application/json' },
+        ...init,
+        signal: AbortSignal.timeout(timeoutMs),
       });
-    } catch {
-      throw new HttpError(0, 'No hay conexión con el servidor');
+    } catch (error) {
+      throw new HttpError(
+        0,
+        error instanceof DOMException && error.name === 'TimeoutError'
+          ? 'El servidor tardó demasiado en responder'
+          : 'No hay conexión con el servidor',
+      );
     }
     if (!response.ok) {
       throw new HttpError(response.status, await readErrorMessage(response));
     }
     return (await response.json()) as T;
-  },
-});
+  }
+
+  return {
+    get<T>(path: string) {
+      return request<T>(path, { headers: { Accept: 'application/json' } });
+    },
+    post<T>(path: string, body: unknown) {
+      return request<T>(path, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+    },
+  };
+};

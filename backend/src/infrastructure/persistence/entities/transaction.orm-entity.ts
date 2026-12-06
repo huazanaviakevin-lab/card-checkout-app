@@ -6,19 +6,19 @@ import {
   Index,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   PrimaryColumn,
   UpdateDateColumn,
 } from 'typeorm';
 import type { TransactionStatus } from '../../../domain/transaction/transaction';
 import { CustomerOrmEntity } from './customer.orm-entity';
 import { DeliveryOrmEntity } from './delivery.orm-entity';
-import { ProductOrmEntity } from './product.orm-entity';
+import { TransactionItemOrmEntity } from './transaction-item.orm-entity';
 
 @Entity({ name: 'transactions' })
-@Check('CHK_transactions_quantity_positive', '"quantity" > 0')
 @Check(
   'CHK_transactions_total',
-  '"total" = "unit_price" * "quantity" + "base_fee" + "delivery_fee"',
+  '"total" = "subtotal" + "base_fee" + "delivery_fee"',
 )
 @Check(
   'CHK_transactions_status',
@@ -27,17 +27,6 @@ import { ProductOrmEntity } from './product.orm-entity';
 export class TransactionOrmEntity {
   @PrimaryColumn('uuid', { primaryKeyConstraintName: 'PK_transactions_id' })
   id: string;
-
-  @Index('IDX_transactions_product_id')
-  @Column({ name: 'product_id', type: 'uuid' })
-  productId: string;
-
-  @ManyToOne(() => ProductOrmEntity, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({
-    name: 'product_id',
-    foreignKeyConstraintName: 'FK_transactions_product_id',
-  })
-  product?: ProductOrmEntity;
 
   @Index('IDX_transactions_customer_id')
   @Column({ name: 'customer_id', type: 'uuid' })
@@ -67,11 +56,11 @@ export class TransactionOrmEntity {
   })
   delivery?: DeliveryOrmEntity;
 
-  @Column({ type: 'integer' })
-  quantity: number;
+  @OneToMany(() => TransactionItemOrmEntity, (item) => item.transaction)
+  items?: TransactionItemOrmEntity[];
 
-  @Column({ name: 'unit_price', type: 'integer' })
-  unitPrice: number;
+  @Column({ type: 'integer' })
+  subtotal: number;
 
   @Column({ name: 'base_fee', type: 'integer' })
   baseFee: number;

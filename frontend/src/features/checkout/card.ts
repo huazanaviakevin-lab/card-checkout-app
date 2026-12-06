@@ -54,3 +54,27 @@ export const isExpiryValid = (expiry: string, now: Date): boolean => {
 
 export const lastFourDigits = (cardNumber: string): string =>
   onlyDigits(cardNumber).slice(-4);
+
+export interface CardData {
+  number: string;
+  cvc: string;
+  expMonth: string;
+  expYear: string;
+  holder: string;
+}
+
+export const toCardData = (values: {
+  cardNumber: string;
+  cvc: string;
+  expiry: string;
+  cardHolder: string;
+}): CardData => {
+  const [expMonth = '', expYear = ''] = values.expiry.split('/');
+  return {
+    number: onlyDigits(values.cardNumber),
+    cvc: values.cvc,
+    expMonth,
+    expYear,
+    holder: values.cardHolder.trim(),
+  };
+};

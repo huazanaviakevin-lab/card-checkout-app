@@ -60,6 +60,7 @@ describe('GetTransactionByIdUseCase', () => {
   it('returns the pending transaction when the provider cannot be reached', async () => {
     const gateway: PaymentGateway = {
       payWithCard: jest.fn(),
+      getAcceptanceTokens: jest.fn(),
       findPayment: jest.fn().mockRejectedValue(new Error('timeout')),
     };
     const { stored, useCase } = setup(gateway);

@@ -6,6 +6,7 @@ import {
   lastFourDigits,
   onlyDigits,
   passesLuhn,
+  toCardData,
 } from './card';
 
 describe('card helpers', () => {
@@ -65,5 +66,30 @@ describe('card helpers', () => {
 
   it('returns the last four digits', () => {
     expect(lastFourDigits('4242 4242 4242 1234')).toBe('1234');
+  });
+});
+
+describe('toCardData', () => {
+  it('keeps the digits and splits the expiry', () => {
+    expect(
+      toCardData({
+        cardNumber: '4242 4242 4242 4242',
+        cvc: '123',
+        expiry: '07/29',
+        cardHolder: ' ANA GOMEZ ',
+      }),
+    ).toEqual({
+      number: '4242424242424242',
+      cvc: '123',
+      expMonth: '07',
+      expYear: '29',
+      holder: 'ANA GOMEZ',
+    });
+  });
+
+  it('leaves the month and year empty when the expiry is missing', () => {
+    expect(
+      toCardData({ cardNumber: '', cvc: '', expiry: '', cardHolder: '' }),
+    ).toMatchObject({ expMonth: '', expYear: '' });
   });
 });
