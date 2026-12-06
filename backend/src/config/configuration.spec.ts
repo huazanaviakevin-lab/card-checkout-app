@@ -19,11 +19,12 @@ describe('buildConfig', () => {
     expect(config.throttle).toEqual({ ttlMs: 60000, limit: 100 });
     expect(config.payment).toEqual({
       apiUrl: '',
+      publicKey: '',
       privateKey: '',
       integrityKey: '',
       timeoutMs: 15000,
     });
-    expect(config.fees).toEqual({ baseFee: 3000, deliveryFee: 10000 });
+    expect(config.fees).toEqual({ baseFee: 0, deliveryFee: 10000 });
   });
 
   it('maps every environment variable', () => {
@@ -41,6 +42,7 @@ describe('buildConfig', () => {
       THROTTLE_TTL_MS: '1000',
       THROTTLE_LIMIT: '5',
       PAYMENT_API_URL: 'https://sandbox.example.com/v1/',
+      PAYMENT_PUBLIC_KEY: 'pub_test',
       PAYMENT_PRIVATE_KEY: 'prv_test',
       PAYMENT_INTEGRITY_KEY: 'integrity_test',
       PAYMENT_TIMEOUT_MS: '5000',
@@ -66,6 +68,7 @@ describe('buildConfig', () => {
     expect(config.throttle).toEqual({ ttlMs: 1000, limit: 5 });
     expect(config.payment).toEqual({
       apiUrl: 'https://sandbox.example.com/v1',
+      publicKey: 'pub_test',
       privateKey: 'prv_test',
       integrityKey: 'integrity_test',
       timeoutMs: 5000,

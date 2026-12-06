@@ -9,6 +9,7 @@ import {
 
 const config = {
   apiUrl: 'https://sandbox.example.com/v1',
+  publicKey: 'pub_test',
   privateKey: 'prv_test',
   integrityKey: 'integrity_test',
   timeoutMs: 5000,
@@ -155,6 +156,73 @@ describe('HttpPaymentGateway', () => {
 
       await expect(gateway.findPayment('prov-1')).rejects.toThrow(
         'Unexpected payment provider response',
+      );
+    });
+  });
+
+  describe('getAcceptanceTokens', () => {
+    const merchant = {
+      data: {
+        presigned_acceptance: {
+          acceptance_token: 'acceptance',
+          permalink: 'https://sandbox.example.com/terms.pdf',
+        },
+        presigned_personal_data_auth: {
+          acceptance_token: 'personal',
+          permalink: 'https://sandbox.example.com/data.pdf',
+        },
+      },
+    };
+
+    it('asks the merchant by its public key and returns the tokens', async () => {
+      const { gateway, fetchFn } = gatewayAnswering(
+        jsonResponse(200, merchant),
+      );
+
+      await expect(gateway.getAcceptanceTokens()).resolves.toEqual({
+        acceptanceToken: 'acceptance',
+        termsUrl: 'https://sandbox.example.com/terms.pdf',
+        personalDataAuthToken: 'personal',
+        personalDataPolicyUrl: 'https://sandbox.example.com/data.pdf',
+      });
+      expect(fetchFn).toHaveBeenCalledWith(
+        'https://sandbox.example.com/v1/merchants/pub_test',
+        expect.objectContaining({ method: 'GET' }),
+      );
+    });
+
+    it.each([
+      ['no data', {}],
+      [
+        'a missing personal data token',
+        {
+          data: {
+            presigned_acceptance: merchant.data.presigned_acceptance,
+          },
+        },
+      ],
+      [
+        'an empty acceptance token',
+        {
+          data: {
+            ...merchant.data,
+            presigned_acceptance: { acceptance_token: '', permalink: 'x' },
+          },
+        },
+      ],
+    ])('throws when the response has %s', async (_case, body) => {
+      const { gateway } = gatewayAnswering(jsonResponse(200, body));
+
+      await expect(gateway.getAcceptanceTokens()).rejects.toThrow(
+        'Unexpected payment provider response',
+      );
+    });
+
+    it('throws when the provider rejects the request', async () => {
+      const { gateway } = gatewayAnswering(jsonResponse(404, {}));
+
+      await expect(gateway.getAcceptanceTokens()).rejects.toBeInstanceOf(
+        PaymentProviderError,
       );
     });
   });

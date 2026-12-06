@@ -54,9 +54,7 @@ export function CartModal() {
             <span>Subtotal</span>
             <strong>{formatCOP(subtotal)}</strong>
           </p>
-          <p className="cart-modal__hint">
-            La tarifa base y el envío se suman en el resumen.
-          </p>
+          <p className="cart-modal__hint">El envío se suma en el resumen.</p>
           <Button
             size="lg"
             fullWidth

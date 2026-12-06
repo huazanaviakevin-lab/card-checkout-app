@@ -112,41 +112,77 @@ describe('TypeOrmProductRepository', () => {
   });
 
   describe('decreaseStock', () => {
-    const buildQuery = (affected: number | undefined) => {
+    const HEADPHONES = '6f1c2b0e-3a4d-4c5e-9f60-7a8b9c0d1e2f';
+    const SPEAKER = '0b9d6c1a-2e3f-4a5b-8c7d-6e5f4a3b2c1d';
+
+    /** Runs the callback like a database transaction: a throw rolls back. */
+    const repositoryAffecting = (...affected: (number | undefined)[]) => {
       const query = {
         update: jest.fn().mockReturnThis(),
         set: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
-        execute: jest.fn().mockResolvedValue({ affected }),
+        execute: jest.fn(),
       };
-      return { query, createQueryBuilder: jest.fn().mockReturnValue(query) };
+      affected.forEach((count) =>
+        query.execute.mockResolvedValueOnce({ affected: count }),
+      );
+      const manager = { createQueryBuilder: jest.fn().mockReturnValue(query) };
+      const transaction = jest.fn((work: (m: typeof manager) => unknown) =>
+        work(manager),
+      );
+      const repository = buildRepository({
+        manager: {
+          transaction,
+        } as unknown as Repository<ProductOrmEntity>['manager'],
+      });
+      return { repository, query, transaction };
     };
 
-    it('subtracts the units only when there is enough stock', async () => {
-      const { query, createQueryBuilder } = buildQuery(1);
+    it('subtracts the units of every product in one transaction', async () => {
+      const { repository, query, transaction } = repositoryAffecting(1, 1);
 
-      const decreased = await buildRepository({
-        createQueryBuilder,
-      }).decreaseStock('6f1c2b0e-3a4d-4c5e-9f60-7a8b9c0d1e2f', 2);
+      const decreased = await repository.decreaseStock([
+        { productId: HEADPHONES, quantity: 2 },
+        { productId: SPEAKER, quantity: 1 },
+      ]);
 
       expect(decreased).toBe(true);
-      expect(query.where).toHaveBeenCalledWith(
+      expect(transaction).toHaveBeenCalledTimes(1);
+      expect(query.where).toHaveBeenNthCalledWith(
+        1,
         'id = :id AND stock >= :quantity',
-        { id: '6f1c2b0e-3a4d-4c5e-9f60-7a8b9c0d1e2f', quantity: 2 },
+        { id: HEADPHONES, quantity: 2 },
+      );
+      expect(query.where).toHaveBeenNthCalledWith(
+        2,
+        'id = :id AND stock >= :quantity',
+        { id: SPEAKER, quantity: 1 },
       );
     });
 
     it.each([0, undefined])(
-      'returns false when no row was updated (%p)',
+      'rolls back and returns false when a product runs short (%p)',
       async (affected) => {
-        const { createQueryBuilder } = buildQuery(affected);
+        const { repository, query } = repositoryAffecting(1, affected);
 
-        const decreased = await buildRepository({
-          createQueryBuilder,
-        }).decreaseStock('6f1c2b0e-3a4d-4c5e-9f60-7a8b9c0d1e2f', 99);
+        const decreased = await repository.decreaseStock([
+          { productId: HEADPHONES, quantity: 2 },
+          { productId: SPEAKER, quantity: 99 },
+        ]);
 
         expect(decreased).toBe(false);
+        expect(query.execute).toHaveBeenCalledTimes(2);
       },
     );
+
+    it('propagates database errors', async () => {
+      const failure = new Error('connection lost');
+      const { repository, query } = repositoryAffecting();
+      query.execute.mockRejectedValue(failure);
+
+      await expect(
+        repository.decreaseStock([{ productId: HEADPHONES, quantity: 1 }]),
+      ).rejects.toBe(failure);
+    });
   });
 });

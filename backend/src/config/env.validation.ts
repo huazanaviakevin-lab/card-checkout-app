@@ -20,10 +20,11 @@ export const envValidationSchema = Joi.object({
   PAYMENT_API_URL: Joi.string()
     .uri({ scheme: ['https'] })
     .required(),
+  PAYMENT_PUBLIC_KEY: Joi.string().required(),
   PAYMENT_PRIVATE_KEY: Joi.string().required(),
   PAYMENT_INTEGRITY_KEY: Joi.string().required(),
   PAYMENT_TIMEOUT_MS: Joi.number().integer().min(1000).default(15000),
 
-  CHECKOUT_BASE_FEE: Joi.number().integer().min(0).default(3000),
+  CHECKOUT_BASE_FEE: Joi.number().integer().min(0).default(0),
   CHECKOUT_DELIVERY_FEE: Joi.number().integer().min(0).default(10000),
 });

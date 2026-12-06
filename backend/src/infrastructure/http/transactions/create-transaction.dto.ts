@@ -1,5 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsInt,
   IsNotEmpty,
   IsString,
@@ -7,23 +11,40 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
-import { MAX_QUANTITY_PER_TRANSACTION } from '../../../domain/transaction/transaction';
+import {
+  MAX_ITEMS_PER_TRANSACTION,
+  MAX_QUANTITY_PER_ITEM,
+} from '../../../domain/transaction/transaction';
+
+export class CreateTransactionItemDto {
+  @ApiProperty({ example: '6f1c2b0e-3a4d-4c5e-9f60-7a8b9c0d1e2f' })
+  @IsUUID('4')
+  productId: string;
+
+  @ApiProperty({ example: 1, minimum: 1, maximum: MAX_QUANTITY_PER_ITEM })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_QUANTITY_PER_ITEM)
+  quantity: number;
+}
 
 /**
  * The card arrives already tokenized by the frontend: this API never
  * receives the card number, CVC or expiry date.
  */
 export class CreateTransactionDto {
-  @ApiProperty({ example: '6f1c2b0e-3a4d-4c5e-9f60-7a8b9c0d1e2f' })
-  @IsUUID('4')
-  productId: string;
-
-  @ApiProperty({ example: 1 })
-  @IsInt()
-  @Min(1)
-  @Max(MAX_QUANTITY_PER_TRANSACTION)
-  quantity: number;
+  @ApiProperty({
+    type: [CreateTransactionItemDto],
+    description: `Products of the cart, without repeating a product (1 to ${MAX_ITEMS_PER_TRANSACTION})`,
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_ITEMS_PER_TRANSACTION)
+  @ValidateNested({ each: true })
+  @Type(() => CreateTransactionItemDto)
+  items: CreateTransactionItemDto[];
 
   @ApiProperty({ example: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d' })
   @IsUUID('4')

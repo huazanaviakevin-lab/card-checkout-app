@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { createAppStore, type RootState } from '../app/store';
 import type { ThunkExtra } from '../app/thunk-extra';
 import type { Product } from '../features/products/product';
+import { fakePaymentApi } from './payment';
 
 export const PRODUCTS: Product[] = [
   {
@@ -25,6 +26,8 @@ export const PRODUCTS: Product[] = [
 export const fakeExtra = (overrides: Partial<ThunkExtra> = {}): ThunkExtra => ({
   productsApi: { getProducts: jest.fn().mockResolvedValue(PRODUCTS) },
   checkoutApi: { getFees: jest.fn().mockResolvedValue(FEES) },
+  paymentApi: fakePaymentApi(),
+  wait: jest.fn().mockResolvedValue(undefined),
   ...overrides,
 });
 

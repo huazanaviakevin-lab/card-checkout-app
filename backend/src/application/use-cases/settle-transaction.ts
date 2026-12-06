@@ -13,7 +13,7 @@ import { TransactionRepository } from '../ports/transaction.repository';
 
 /**
  * Applies the payment result to a pending transaction: stores the final
- * status and, when approved, takes the units out of stock and assigns
+ * status and, when approved, takes the units of every product out of stock and assigns
  * the delivery. Shared by the create and get use cases.
  */
 export class SettleTransaction {
@@ -56,8 +56,10 @@ export class SettleTransaction {
     return fromEffect(
       (async () => {
         await this.products.decreaseStock(
-          transaction.productId,
-          transaction.quantity,
+          transaction.items.map(({ productId, quantity }) => ({
+            productId,
+            quantity,
+          })),
         );
         const delivery = await this.deliveries.findById(transaction.deliveryId);
         if (delivery) {

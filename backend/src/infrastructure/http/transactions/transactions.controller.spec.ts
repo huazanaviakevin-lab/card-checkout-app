@@ -34,8 +34,7 @@ const delivery = buildDelivery({ customerId: customer.id });
 const existing = buildTransaction({ status: 'APPROVED' });
 
 const validBody = {
-  productId: product.id,
-  quantity: 1,
+  items: [{ productId: product.id, quantity: 1 }],
   customerId: customer.id,
   deliveryId: delivery.id,
   cardToken: 'tok_test_123',
@@ -110,11 +109,17 @@ describe('TransactionsController', () => {
         id: NEW_ID,
         reference: NEW_ID,
         status: 'PENDING',
-        productId: product.id,
         customerId: customer.id,
         deliveryId: delivery.id,
-        quantity: 1,
-        unitPrice: 189900,
+        items: [
+          {
+            productId: product.id,
+            quantity: 1,
+            unitPrice: 189900,
+            lineTotal: 189900,
+          },
+        ],
+        subtotal: 189900,
         baseFee: 3000,
         deliveryFee: 10000,
         total: 202900,
@@ -124,9 +129,42 @@ describe('TransactionsController', () => {
     });
 
     it.each([
-      ['a quantity of zero', { quantity: 0 }],
-      ['a quantity above the limit', { quantity: 11 }],
-      ['a product id that is not a UUID', { productId: 'abc' }],
+      ['no items', { items: [] }],
+      ['items that are not a list', { items: 'abc' }],
+      [
+        'more than 20 items',
+        {
+          items: Array.from({ length: 21 }, () => ({
+            productId: product.id,
+            quantity: 1,
+          })),
+        },
+      ],
+      [
+        'a quantity of zero',
+        { items: [{ productId: product.id, quantity: 0 }] },
+      ],
+      [
+        'a quantity above the limit',
+        { items: [{ productId: product.id, quantity: 11 }] },
+      ],
+      [
+        'a product id that is not a UUID',
+        { items: [{ productId: 'abc', quantity: 1 }] },
+      ],
+      [
+        'an unknown field in an item',
+        { items: [{ productId: product.id, quantity: 1, price: 1 }] },
+      ],
+      [
+        'a repeated product',
+        {
+          items: [
+            { productId: product.id, quantity: 1 },
+            { productId: product.id, quantity: 1 },
+          ],
+        },
+      ],
       ['an empty card token', { cardToken: '' }],
       ['raw card data', { cardNumber: '4242424242424242' }],
     ])('POST /transactions answers 400 for %s', async (_case, overrides) => {
@@ -139,7 +177,10 @@ describe('TransactionsController', () => {
     it('POST /transactions answers 404 when the product does not exist', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/v1/transactions')
-        .send({ ...validBody, productId: MISSING_ID })
+        .send({
+          ...validBody,
+          items: [{ productId: MISSING_ID, quantity: 1 }],
+        })
         .expect(404);
 
       expect(response.body.message).toBe(`Product ${MISSING_ID} not found`);
@@ -148,7 +189,10 @@ describe('TransactionsController', () => {
     it('POST /transactions answers 409 when there is not enough stock', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/v1/transactions')
-        .send({ ...validBody, quantity: 6 })
+        .send({
+          ...validBody,
+          items: [{ productId: product.id, quantity: 6 }],
+        })
         .expect(409);
 
       expect(response.body.message).toBe(

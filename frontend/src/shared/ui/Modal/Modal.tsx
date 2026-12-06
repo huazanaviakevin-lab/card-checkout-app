@@ -8,7 +8,8 @@ export type ModalPlacement = 'center' | 'bottom';
 interface ModalProps {
   title: string;
   /** `bottom` keeps the panel docked to the bottom edge on every screen. */
-  placement?: ModalPlacement;
+  placement?: ModalPlacement;  
+  dismissible?: boolean;
   onClose: () => void;
   children: ReactNode;
 }
@@ -16,16 +17,19 @@ interface ModalProps {
 export function Modal({
   title,
   placement = 'center',
+  dismissible = true,
   onClose,
   children,
 }: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
+  const dismissibleRef = useRef(dismissible);
 
   useEffect(() => {
     onCloseRef.current = onClose;
-  }, [onClose]);
+    dismissibleRef.current = dismissible;
+  }, [onClose, dismissible]);
 
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
@@ -34,7 +38,8 @@ export function Modal({
     dialogRef.current?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCloseRef.current();
+      if (event.key === 'Escape' && dismissibleRef.current)
+        onCloseRef.current();
     };
     document.addEventListener('keydown', handleKeyDown);
 
@@ -49,7 +54,7 @@ export function Modal({
     <div
       className={`modal-overlay modal-overlay--${placement}`}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (dismissible && event.target === event.currentTarget) onClose();
       }}
     >
       <div
@@ -64,14 +69,16 @@ export function Modal({
           <h2 className="modal__title" id={titleId}>
             {title}
           </h2>
-          <button
-            type="button"
-            className="modal__close"
-            aria-label="Cerrar"
-            onClick={onClose}
-          >
-            <CloseIcon />
-          </button>
+          {dismissible && (
+            <button
+              type="button"
+              className="modal__close"
+              aria-label="Cerrar"
+              onClick={onClose}
+            >
+              <CloseIcon />
+            </button>
+          )}
         </header>
         <div className="modal__body">{children}</div>
       </div>

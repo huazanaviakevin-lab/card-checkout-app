@@ -60,14 +60,19 @@
   overscroll-behavior: contain;
 }
 
+.modal-overlay--center {
+  align-items: center;
+  padding: var(--space-4);
+}
+
+.modal-overlay--center .modal {
+  max-height: 100%;
+  border-radius: var(--radius-xl);
+}
+
 @media (min-width: 40rem) {
   .modal-overlay--center {
-    align-items: center;
     padding: var(--space-6);
-  }
-
-  .modal-overlay--center .modal {
-    border-radius: var(--radius-xl);
   }
 
   .modal {

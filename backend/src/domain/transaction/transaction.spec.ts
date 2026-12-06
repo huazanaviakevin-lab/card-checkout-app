@@ -1,43 +1,52 @@
 import {
+  MAX_ITEMS_PER_TRANSACTION,
   OpenTransactionInput,
   Transaction,
+  TransactionItem,
   TransactionProps,
 } from './transaction';
 
+const HEADPHONES = '6f1c2b0e-3a4d-4c5e-9f60-7a8b9c0d1e2f';
+const SPEAKER = '0b9d6c1a-2e3f-4a5b-8c7d-6e5f4a3b2c1d';
+
 const openInput: OpenTransactionInput = {
   id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b',
-  productId: '6f1c2b0e-3a4d-4c5e-9f60-7a8b9c0d1e2f',
   customerId: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
   deliveryId: '7c6b5a4f-3e2d-4c1b-9a0f-8e7d6c5b4a3f',
-  quantity: 2,
-  unitPrice: 189900,
+  items: [
+    { productId: HEADPHONES, quantity: 2, unitPrice: 189900 },
+    { productId: SPEAKER, quantity: 1, unitPrice: 129900 },
+  ],
   fees: { baseFee: 3000, deliveryFee: 10000 },
 };
 
 const open = (overrides: Partial<OpenTransactionInput> = {}) =>
   Transaction.open({ ...openInput, ...overrides });
 
+const withItem = (item: Partial<TransactionItem>) =>
+  open({ items: [{ ...openInput.items[0], ...item }] });
+
 const opened = (): Transaction => open().unwrapOr(undefined as never);
 
-const storedProps: TransactionProps = {
-  ...opened().toPrimitives(),
-};
+const storedProps: TransactionProps = opened().toPrimitives();
+
+const errorOf = (result: ReturnType<typeof open>) =>
+  result.isErr() && result.error;
 
 describe('Transaction', () => {
   describe('open', () => {
-    it('starts in PENDING and computes the total in COP', () => {
+    it('starts in PENDING and adds the fees once to the items', () => {
       const result = open();
 
       expect(result.isOk() && result.value.toPrimitives()).toEqual({
         id: openInput.id,
-        productId: openInput.productId,
         customerId: openInput.customerId,
         deliveryId: openInput.deliveryId,
-        quantity: 2,
-        unitPrice: 189900,
+        items: openInput.items,
+        subtotal: 509700,
         baseFee: 3000,
         deliveryFee: 10000,
-        total: 392800,
+        total: 522700,
         status: 'PENDING',
         providerTransactionId: null,
       });
@@ -48,38 +57,69 @@ describe('Transaction', () => {
 
       expect(transaction.id).toBe(openInput.id);
       expect(transaction.reference).toBe(openInput.id);
-      expect(transaction.productId).toBe(openInput.productId);
       expect(transaction.customerId).toBe(openInput.customerId);
       expect(transaction.deliveryId).toBe(openInput.deliveryId);
-      expect(transaction.quantity).toBe(2);
-      expect(transaction.unitPrice).toBe(189900);
+      expect(transaction.items).toEqual(openInput.items);
+      expect(transaction.subtotal).toBe(509700);
       expect(transaction.baseFee).toBe(3000);
       expect(transaction.deliveryFee).toBe(10000);
-      expect(transaction.total).toBe(392800);
-      expect(transaction.amountInCents).toBe(39280000);
+      expect(transaction.total).toBe(522700);
+      expect(transaction.amountInCents).toBe(52270000);
       expect(transaction.status).toBe('PENDING');
       expect(transaction.providerTransactionId).toBeNull();
       expect(transaction.isPending()).toBe(true);
       expect(transaction.isApproved()).toBe(false);
     });
 
-    it.each([0, -1, 1.5, 11])('rejects a quantity of %p', (quantity) => {
-      const result = open({ quantity });
+    it('does not share its items with the caller', () => {
+      const items = [{ ...openInput.items[0] }];
+      const transaction = open({ items }).unwrapOr(undefined as never);
 
-      expect(result.isErr() && result.error).toEqual({
+      items[0].quantity = 9;
+      transaction.items[0].quantity = 9;
+
+      expect(transaction.items[0].quantity).toBe(2);
+    });
+
+    it.each([
+      ['no items', []],
+      [
+        'too many items',
+        Array.from({ length: MAX_ITEMS_PER_TRANSACTION + 1 }, (_, i) => ({
+          productId: `product-${i}`,
+          quantity: 1,
+          unitPrice: 1000,
+        })),
+      ],
+    ])('rejects %s', (_case, items) => {
+      expect(errorOf(open({ items }))).toEqual({
+        type: 'INVALID_TRANSACTION',
+        reason: 'items must have between 1 and 20 products',
+      });
+    });
+
+    it('rejects a repeated product', () => {
+      expect(
+        errorOf(open({ items: [openInput.items[0], openInput.items[0]] })),
+      ).toEqual({
+        type: 'INVALID_TRANSACTION',
+        reason: 'items must not repeat a product',
+      });
+    });
+
+    it.each([0, -1, 1.5, 11])('rejects a quantity of %p', (quantity) => {
+      expect(errorOf(withItem({ quantity }))).toEqual({
         type: 'INVALID_TRANSACTION',
         reason: 'quantity must be an integer between 1 and 10',
       });
     });
 
     it.each([
-      ['a unit price of zero', { unitPrice: 0 }],
-      ['a decimal unit price', { unitPrice: 10.5 }],
-      ['a negative fee', { fees: { baseFee: -1, deliveryFee: 0 } }],
-    ])('rejects %s', (_case, overrides) => {
-      const result = open(overrides);
-
-      expect(result.isErr() && result.error).toEqual({
+      ['a unit price of zero', () => withItem({ unitPrice: 0 })],
+      ['a decimal unit price', () => withItem({ unitPrice: 10.5 })],
+      ['a negative fee', () => open({ fees: { baseFee: -1, deliveryFee: 0 } })],
+    ])('rejects %s', (_case, build) => {
+      expect(errorOf(build())).toEqual({
         type: 'INVALID_TRANSACTION',
         reason: 'amounts must be integers in COP',
       });
@@ -100,10 +140,16 @@ describe('Transaction', () => {
     });
 
     it.each([
+      ['no items', { items: [] }, 'a transaction needs at least one item'],
       [
         'a zero quantity',
-        { quantity: 0 },
+        { items: [{ ...storedProps.items[0], quantity: 0 }] },
         'quantity must be a positive integer',
+      ],
+      [
+        'a subtotal that does not match',
+        { subtotal: 1 },
+        'subtotal does not match its items',
       ],
       [
         'a total that does not match',

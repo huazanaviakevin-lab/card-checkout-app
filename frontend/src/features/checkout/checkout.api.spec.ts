@@ -4,13 +4,12 @@ import { createCheckoutApi } from './checkout.api';
 describe('createCheckoutApi', () => {
   it('reads the fees from GET /transactions/fees', async () => {
     const http: HttpClient = {
-      get: jest
-        .fn()
-        .mockResolvedValue({
-          baseFee: 3000,
-          deliveryFee: 10000,
-          currency: 'COP',
-        }),
+      get: jest.fn().mockResolvedValue({
+        baseFee: 3000,
+        deliveryFee: 10000,
+        currency: 'COP',
+      }),
+      post: jest.fn(),
     };
 
     const fees = await createCheckoutApi(http).getFees();

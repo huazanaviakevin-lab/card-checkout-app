@@ -10,6 +10,7 @@ export interface DatabaseConfig {
 
 export interface PaymentConfig {
   apiUrl: string;
+  publicKey: string;
   privateKey: string;
   integrityKey: string;
   timeoutMs: number;
@@ -63,12 +64,13 @@ export const buildConfig = (env: Env = process.env): AppConfig => ({
   },
   payment: {
     apiUrl: (env.PAYMENT_API_URL ?? '').replace(/\/+$/, ''),
+    publicKey: env.PAYMENT_PUBLIC_KEY ?? '',
     privateKey: env.PAYMENT_PRIVATE_KEY ?? '',
     integrityKey: env.PAYMENT_INTEGRITY_KEY ?? '',
     timeoutMs: toInt(env.PAYMENT_TIMEOUT_MS, 15000),
   },
   fees: {
-    baseFee: toInt(env.CHECKOUT_BASE_FEE, 3000),
+    baseFee: toInt(env.CHECKOUT_BASE_FEE, 0),
     deliveryFee: toInt(env.CHECKOUT_DELIVERY_FEE, 10000),
   },
 });

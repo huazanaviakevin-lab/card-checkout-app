@@ -7,11 +7,9 @@ import {
   selectCartSubtotal,
 } from '../../cart/cart.selectors';
 import { selectCheckout } from '../checkout.selectors';
-import {
-  cartOpened,
-  checkoutClosed,
-  checkoutFormSubmitted,
-} from '../checkout.slice';
+import { selectPayment } from '../../payment/payment.selectors';
+import { submitCard } from '../../payment/payment.thunks';
+import { cartOpened, checkoutClosed } from '../checkout.slice';
 import { CheckoutForm } from './CheckoutForm';
 import './CheckoutModal.css';
 
@@ -24,6 +22,7 @@ export function CheckoutModal() {
   const lines = useAppSelector(selectCartLines);
   const count = useAppSelector(selectCartCount);
   const subtotal = useAppSelector(selectCartSubtotal);
+  const { tokenizing, tokenError } = useAppSelector(selectPayment);
 
   if (step !== 'form' || lines.length === 0) return null;
 
@@ -48,7 +47,11 @@ export function CheckoutModal() {
       <CheckoutForm
         initialDelivery={delivery}
         initialCard={card}
-        onSubmit={(details) => dispatch(checkoutFormSubmitted(details))}
+        submitting={tokenizing}
+        submitError={tokenError}
+        onSubmit={(details, cardData) =>
+          void dispatch(submitCard(details, cardData))
+        }
       />
     </Modal>
   );

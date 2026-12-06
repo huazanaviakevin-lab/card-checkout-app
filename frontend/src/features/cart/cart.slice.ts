@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { paymentUpdated } from '../payment/payment.slice';
 
 export const MAX_QUANTITY_PER_PRODUCT = 10;
 
@@ -52,6 +53,11 @@ const cartSlice = createSlice({
     itemRemoved(state, action: PayloadAction<string>) {
       state.items = state.items.filter((i) => i.productId !== action.payload);
     },
+  },
+  extraReducers: (builder) => {
+    builder.addCase(paymentUpdated, (state, action) => {
+      if (action.payload.status === 'APPROVED') state.items = [];
+    });
   },
 });
 

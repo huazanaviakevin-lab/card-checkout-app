@@ -13,20 +13,26 @@ export type TransactionStatus = (typeof TRANSACTION_STATUSES)[number];
 
 export type FinalTransactionStatus = Exclude<TransactionStatus, 'PENDING'>;
 
-export const MAX_QUANTITY_PER_TRANSACTION = 10;
+export const MAX_QUANTITY_PER_ITEM = 10;
+export const MAX_ITEMS_PER_TRANSACTION = 20;
 
 export interface TransactionFees {
   baseFee: number;
   deliveryFee: number;
 }
 
-export interface TransactionProps {
-  id: string;
+export interface TransactionItem {
   productId: string;
-  customerId: string;
-  deliveryId: string;
   quantity: number;
   unitPrice: number;
+}
+
+export interface TransactionProps {
+  id: string;
+  customerId: string;
+  deliveryId: string;
+  items: TransactionItem[];
+  subtotal: number;
   baseFee: number;
   deliveryFee: number;
   total: number;
@@ -36,21 +42,54 @@ export interface TransactionProps {
 
 export interface OpenTransactionInput {
   id: string;
-  productId: string;
   customerId: string;
   deliveryId: string;
-  quantity: number;
-  unitPrice: number;
+  items: TransactionItem[];
   fees: TransactionFees;
 }
 
 const isNonNegativeInteger = (value: number): boolean =>
   Number.isInteger(value) && value >= 0;
 
+const isPositiveInteger = (value: number): boolean =>
+  Number.isInteger(value) && value > 0;
+
 const isStatus = (value: string): value is TransactionStatus =>
   (TRANSACTION_STATUSES as readonly string[]).includes(value);
 
-/** A purchase of a product, paid by card, in COP (whole pesos). */
+const sumItems = (items: TransactionItem[]): number =>
+  items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+
+const checkNewItems = (items: TransactionItem[]): string | null => {
+  if (items.length < 1 || items.length > MAX_ITEMS_PER_TRANSACTION) {
+    return `items must have between 1 and ${MAX_ITEMS_PER_TRANSACTION} products`;
+  }
+  const ids = new Set(items.map((item) => item.productId));
+  if (ids.size !== items.length) {
+    return 'items must not repeat a product';
+  }
+  const validQuantity = (quantity: number) =>
+    isPositiveInteger(quantity) && quantity <= MAX_QUANTITY_PER_ITEM;
+  if (!items.every((item) => validQuantity(item.quantity))) {
+    return `quantity must be an integer between 1 and ${MAX_QUANTITY_PER_ITEM}`;
+  }
+  return null;
+};
+
+const checkStoredItems = (items: TransactionItem[]): string | null => {
+  if (items.length === 0) {
+    return 'a transaction needs at least one item';
+  }
+  if (!items.every((item) => isPositiveInteger(item.quantity))) {
+    return 'quantity must be a positive integer';
+  }
+  if (!items.every((item) => isPositiveInteger(item.unitPrice))) {
+    return 'amounts must be integers in COP';
+  }
+  return null;
+};
+
+/** A purchase of one or more products, paid by card, in COP (whole pesos). */
 export class Transaction {
   private constructor(private readonly props: TransactionProps) {}
 
@@ -58,30 +97,23 @@ export class Transaction {
   static open(
     input: OpenTransactionInput,
   ): Result<Transaction, TransactionError> {
-    const { quantity, unitPrice, fees } = input;
+    const { items, fees } = input;
 
-    if (
-      !Number.isInteger(quantity) ||
-      quantity < 1 ||
-      quantity > MAX_QUANTITY_PER_TRANSACTION
-    ) {
-      return err(
-        invalidTransaction(
-          `quantity must be an integer between 1 and ${MAX_QUANTITY_PER_TRANSACTION}`,
-        ),
-      );
+    const problem = checkNewItems(items);
+    if (problem) {
+      return err(invalidTransaction(problem));
     }
 
+    const subtotal = sumItems(items);
     return Transaction.restore({
       id: input.id,
-      productId: input.productId,
       customerId: input.customerId,
       deliveryId: input.deliveryId,
-      quantity,
-      unitPrice,
+      items: items.map((item) => ({ ...item })),
+      subtotal,
       baseFee: fees.baseFee,
       deliveryFee: fees.deliveryFee,
-      total: unitPrice * quantity + fees.baseFee + fees.deliveryFee,
+      total: subtotal + fees.baseFee + fees.deliveryFee,
       status: 'PENDING',
       providerTransactionId: null,
     });
@@ -91,22 +123,28 @@ export class Transaction {
   static restore(
     props: TransactionProps,
   ): Result<Transaction, TransactionError> {
-    if (!Number.isInteger(props.quantity) || props.quantity < 1) {
-      return err(invalidTransaction('quantity must be a positive integer'));
+    const problem = checkStoredItems(props.items);
+    if (problem) {
+      return err(invalidTransaction(problem));
     }
-    const amounts = [props.unitPrice, props.baseFee, props.deliveryFee];
-    if (!amounts.every(isNonNegativeInteger) || props.unitPrice === 0) {
+    if (![props.baseFee, props.deliveryFee].every(isNonNegativeInteger)) {
       return err(invalidTransaction('amounts must be integers in COP'));
     }
-    const expectedTotal =
-      props.unitPrice * props.quantity + props.baseFee + props.deliveryFee;
-    if (props.total !== expectedTotal) {
+    if (props.subtotal !== sumItems(props.items)) {
+      return err(invalidTransaction('subtotal does not match its items'));
+    }
+    if (props.total !== props.subtotal + props.baseFee + props.deliveryFee) {
       return err(invalidTransaction('total does not match its amounts'));
     }
     if (!isStatus(props.status)) {
       return err(invalidTransaction(`unknown status ${String(props.status)}`));
     }
-    return ok(new Transaction({ ...props }));
+    return ok(
+      new Transaction({
+        ...props,
+        items: props.items.map((item) => ({ ...item })),
+      }),
+    );
   }
 
   get id(): string {
@@ -118,10 +156,6 @@ export class Transaction {
     return this.props.id;
   }
 
-  get productId(): string {
-    return this.props.productId;
-  }
-
   get customerId(): string {
     return this.props.customerId;
   }
@@ -130,12 +164,12 @@ export class Transaction {
     return this.props.deliveryId;
   }
 
-  get quantity(): number {
-    return this.props.quantity;
+  get items(): TransactionItem[] {
+    return this.props.items.map((item) => ({ ...item }));
   }
 
-  get unitPrice(): number {
-    return this.props.unitPrice;
+  get subtotal(): number {
+    return this.props.subtotal;
   }
 
   get baseFee(): number {
@@ -196,6 +230,6 @@ export class Transaction {
   }
 
   toPrimitives(): TransactionProps {
-    return { ...this.props };
+    return { ...this.props, items: this.items };
   }
 }
