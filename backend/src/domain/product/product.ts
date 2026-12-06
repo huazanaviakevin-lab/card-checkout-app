@@ -12,7 +12,7 @@ export interface ProductProps {
 }
 export class Product {
   private constructor(private readonly props: ProductProps) {}
-  
+
   static create(props: ProductProps): Result<Product, ProductError> {
     const name = normalizeText(props.name);
     if (name.length === 0) {
