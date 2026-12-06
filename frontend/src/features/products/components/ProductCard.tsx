@@ -1,5 +1,7 @@
 import { formatCOP } from '../../../shared/utils/currency';
 import { Badge } from '../../../shared/ui/Badge/Badge';
+import { Button } from '../../../shared/ui/Button/Button';
+import { CardIcon } from '../../../shared/ui/icons/icons';
 import type { Product } from '../product';
 import { productImageUrl } from '../product-image';
 import { stockLabel, stockTone } from '../stock-label';
@@ -7,9 +9,10 @@ import './ProductCard.css';
 
 interface ProductCardProps {
   product: Product;
+  onBuy?: (product: Product) => void;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, onBuy }: ProductCardProps) {
   const soldOut = product.stock === 0;
   const titleId = `product-${product.id}`;
 
@@ -41,6 +44,18 @@ export function ProductCard({ product }: ProductCardProps) {
           <span className="product-card__price-label">Precio</span>
           {formatCOP(product.price)}
         </p>
+        {onBuy && (
+          <Button
+            className="product-card__buy"
+            fullWidth
+            icon={<CardIcon size={18} />}
+            disabled={soldOut}
+            aria-describedby={titleId}
+            onClick={() => onBuy(product)}
+          >
+            {soldOut ? 'Agotado' : 'Pagar con tarjeta'}
+          </Button>
+        )}
       </div>
     </article>
   );
