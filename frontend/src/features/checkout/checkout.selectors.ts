@@ -1,11 +1,26 @@
+import { createSelector } from '@reduxjs/toolkit';
 import type { RootState } from '../../app/store';
-import { MAX_QUANTITY_PER_PURCHASE } from './checkout.slice';
+import { selectCartSubtotal } from '../cart/cart.selectors';
+
+export interface CheckoutTotals {
+  subtotal: number;
+  baseFee: number;
+  deliveryFee: number;
+  total: number;
+}
 
 export const selectCheckout = (state: RootState) => state.checkout;
 export const selectCheckoutStep = (state: RootState) => state.checkout.step;
+export const selectCheckoutFees = (state: RootState) => state.checkout.fees;
 
-export const selectCheckoutProduct = (state: RootState) =>
-  state.products.items.find((p) => p.id === state.checkout.productId) ?? null;
-
-export const selectMaxQuantity = (state: RootState): number =>
-  Math.min(selectCheckoutProduct(state)?.stock ?? 0, MAX_QUANTITY_PER_PURCHASE);
+/** Null until the fees are known. The fees are charged once per purchase. */
+export const selectCheckoutTotals = createSelector(
+  [selectCartSubtotal, selectCheckoutFees],
+  (subtotal, fees): CheckoutTotals | null =>
+    fees && {
+      subtotal,
+      baseFee: fees.baseFee,
+      deliveryFee: fees.deliveryFee,
+      total: subtotal + fees.baseFee + fees.deliveryFee,
+    },
+);

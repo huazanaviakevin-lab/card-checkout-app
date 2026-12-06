@@ -1,58 +1,53 @@
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Modal } from '../../../shared/ui/Modal/Modal';
 import { formatCOP } from '../../../shared/utils/currency';
-import { productImageUrl } from '../../products/product-image';
 import {
-  selectCheckout,
-  selectCheckoutProduct,
-  selectMaxQuantity,
-} from '../checkout.selectors';
+  selectCartCount,
+  selectCartLines,
+  selectCartSubtotal,
+} from '../../cart/cart.selectors';
+import { selectCheckout } from '../checkout.selectors';
 import {
+  cartOpened,
   checkoutClosed,
   checkoutFormSubmitted,
-  quantityChanged,
 } from '../checkout.slice';
 import { CheckoutForm } from './CheckoutForm';
-import { QuantityStepper } from './QuantityStepper';
 import './CheckoutModal.css';
+
+const itemCount = (count: number): string =>
+  count === 1 ? '1 producto' : `${count} productos`;
 
 export function CheckoutModal() {
   const dispatch = useAppDispatch();
-  const { step, quantity, delivery } = useAppSelector(selectCheckout);
-  const product = useAppSelector(selectCheckoutProduct);
-  const maxQuantity = useAppSelector(selectMaxQuantity);
+  const { step, delivery, card } = useAppSelector(selectCheckout);
+  const lines = useAppSelector(selectCartLines);
+  const count = useAppSelector(selectCartCount);
+  const subtotal = useAppSelector(selectCartSubtotal);
 
-  if (step !== 'form' || !product) return null;
+  if (step !== 'form' || lines.length === 0) return null;
 
   return (
     <Modal title="Pagar con tarjeta" onClose={() => dispatch(checkoutClosed())}>
-      <div className="checkout-product">
-        <img
-          className="checkout-product__image"
-          src={productImageUrl(product.id)}
-          alt=""
-          width={64}
-          height={64}
-        />
-        <div className="checkout-product__info">
-          <p className="checkout-product__name">{product.name}</p>
-          <p className="checkout-product__price">
-            {formatCOP(product.price)} c/u
+      <div className="checkout-cart">
+        <div>
+          <p className="checkout-cart__count">{itemCount(count)}</p>
+          <p className="checkout-cart__subtotal">
+            Subtotal <strong>{formatCOP(subtotal)}</strong>
           </p>
         </div>
-        <QuantityStepper
-          value={quantity}
-          max={maxQuantity}
-          onChange={(value) => dispatch(quantityChanged(value))}
-        />
+        <button
+          type="button"
+          className="checkout-cart__edit"
+          onClick={() => dispatch(cartOpened())}
+        >
+          Editar carrito
+        </button>
       </div>
-      <p className="checkout-product__subtotal">
-        <span>Subtotal</span>
-        <strong>{formatCOP(product.price * quantity)}</strong>
-      </p>
 
       <CheckoutForm
         initialDelivery={delivery}
+        initialCard={card}
         onSubmit={(details) => dispatch(checkoutFormSubmitted(details))}
       />
     </Modal>

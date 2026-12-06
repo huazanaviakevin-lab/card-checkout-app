@@ -28,6 +28,12 @@
   text-decoration: none;
 }
 
+.app-layout__actions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
 .app-layout__secure {
   display: flex;
   gap: var(--space-1);

@@ -111,3 +111,12 @@
   height: 1.75rem;
   margin-top: var(--space-2);
 }
+
+.product-card__in-cart {
+  min-height: 1.25rem;
+  margin: var(--space-2) 0 0;
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-align: center;
+}

@@ -48,4 +48,24 @@ describe('Modal', () => {
     expect(document.body.style.overflow).toBe('');
     expect(opener).toHaveFocus();
   });
+
+  it('is centered by default and can stay docked to the bottom', () => {
+    const { rerender } = render(
+      <Modal title="Centro" onClose={jest.fn()}>
+        <p>a</p>
+      </Modal>,
+    );
+    expect(screen.getByRole('dialog').parentElement).toHaveClass(
+      'modal-overlay--center',
+    );
+
+    rerender(
+      <Modal title="Abajo" placement="bottom" onClose={jest.fn()}>
+        <p>a</p>
+      </Modal>,
+    );
+    expect(screen.getByRole('dialog').parentElement).toHaveClass(
+      'modal-overlay--bottom',
+    );
+  });
 });

@@ -1,9 +1,14 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import {
+  createAsyncThunk,
+  createSlice,
+  type PayloadAction,
+} from '@reduxjs/toolkit';
+import type { ThunkExtra } from '../../app/thunk-extra';
+import type { RequestStatus } from '../products/products.slice';
 import type { CardBrand } from './card';
+import type { CheckoutFees } from './checkout.api';
 
-export const MAX_QUANTITY_PER_PURCHASE = 10;
-
-export type CheckoutStep = 'catalog' | 'form' | 'summary';
+export type CheckoutStep = 'catalog' | 'cart' | 'form' | 'summary';
 
 export interface DeliveryInfo {
   fullName: string;
@@ -24,35 +29,55 @@ export interface CardSummary {
 
 export interface CheckoutState {
   step: CheckoutStep;
-  productId: string | null;
-  quantity: number;
   delivery: DeliveryInfo | null;
   card: CardSummary | null;
+  fees: CheckoutFees | null;
+  feesStatus: RequestStatus;
+  feesError: string | null;
 }
 
 export const initialCheckoutState: CheckoutState = {
   step: 'catalog',
-  productId: null,
-  quantity: 1,
   delivery: null,
   card: null,
+  fees: null,
+  feesStatus: 'idle',
+  feesError: null,
 };
 
-const clampQuantity = (quantity: number): number =>
-  Math.min(Math.max(Math.trunc(quantity), 1), MAX_QUANTITY_PER_PURCHASE);
+export const fetchCheckoutFees = createAsyncThunk<
+  CheckoutFees,
+  void,
+  { extra: ThunkExtra; rejectValue: string }
+>(
+  'checkout/fetchFees',
+  async (_, { extra, rejectWithValue }) => {
+    try {
+      return await extra.checkoutApi.getFees();
+    } catch (error) {
+      return rejectWithValue(
+        error instanceof Error ? error.message : 'Error inesperado',
+      );
+    }
+  },
+  {
+    condition: (_, { getState }) => {
+      const { feesStatus } = (getState() as { checkout: CheckoutState })
+        .checkout;
+      return feesStatus !== 'loading' && feesStatus !== 'succeeded';
+    },
+  },
+);
 
 const checkoutSlice = createSlice({
   name: 'checkout',
   initialState: initialCheckoutState,
   reducers: {
-    checkoutStarted(state, action: PayloadAction<string>) {
-      state.step = 'form';
-      state.productId = action.payload;
-      state.quantity = 1;
-      state.card = null;
+    cartOpened(state) {
+      state.step = 'cart';
     },
-    quantityChanged(state, action: PayloadAction<number>) {
-      state.quantity = clampQuantity(action.payload);
+    checkoutStarted(state) {
+      state.step = 'form';
     },
     checkoutFormSubmitted(
       state,
@@ -64,16 +89,29 @@ const checkoutSlice = createSlice({
     },
     checkoutClosed(state) {
       state.step = 'catalog';
-      state.productId = null;
-      state.quantity = 1;
       state.card = null;
     },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchCheckoutFees.pending, (state) => {
+        state.feesStatus = 'loading';
+        state.feesError = null;
+      })
+      .addCase(fetchCheckoutFees.fulfilled, (state, action) => {
+        state.feesStatus = 'succeeded';
+        state.fees = action.payload;
+      })
+      .addCase(fetchCheckoutFees.rejected, (state, action) => {
+        state.feesStatus = 'failed';
+        state.feesError = action.payload ?? 'Error inesperado';
+      });
   },
 });
 
 export const {
+  cartOpened,
   checkoutStarted,
-  quantityChanged,
   checkoutFormSubmitted,
   checkoutClosed,
 } = checkoutSlice.actions;
