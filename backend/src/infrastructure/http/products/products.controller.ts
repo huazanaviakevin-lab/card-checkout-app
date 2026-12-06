@@ -1,6 +1,7 @@
-import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Param } from '@nestjs/common';
 import { GetProductByIdUseCase } from '../../../application/use-cases/get-product-by-id.use-case';
 import { GetProductsUseCase } from '../../../application/use-cases/get-products.use-case';
+import { toHttpResponse, UUID_V4_PIPE } from '../utils/http-response';
 import { toProductHttpException } from './product-error.mapper';
 import { ProductResponse, toProductResponse } from './product.response';
 
@@ -14,25 +15,21 @@ export class ProductsController {
 
   @Get()
   async findAll(): Promise<ProductResponse[]> {
-    const result = await this.getProducts.execute();
-    return result.match({
-      ok: (products) => products.map(toProductResponse),
-      err: (error) => {
-        throw toProductHttpException(error);
-      },
-    });
+    return toHttpResponse(
+      await this.getProducts.execute(),
+      (products) => products.map(toProductResponse),
+      toProductHttpException,
+    );
   }
 
   @Get(':id')
   async findOne(
-    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Param('id', UUID_V4_PIPE) id: string,
   ): Promise<ProductResponse> {
-    const result = await this.getProductById.execute(id);
-    return result.match({
-      ok: toProductResponse,
-      err: (error) => {
-        throw toProductHttpException(error);
-      },
-    });
+    return toHttpResponse(
+      await this.getProductById.execute(id),
+      toProductResponse,
+      toProductHttpException,
+    );
   }
 }
