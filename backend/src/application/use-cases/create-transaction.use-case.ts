@@ -19,6 +19,7 @@ import {
   andThenAsync,
   AsyncResult,
   err,
+  fromEffect,
   fromPromise,
   ok,
   Result,
@@ -134,22 +135,17 @@ export class CreateTransactionUseCase {
     );
   }
 
-  private async save(
+  private save(
     transaction: Transaction,
   ): AsyncResult<Transaction, TransactionError> {
-    const saved = await fromPromise(
+    return fromEffect(
       this.transactions.save(transaction),
+      transaction,
       transactionRepositoryError,
     );
-    return saved.map(() => transaction);
   }
 
-  /**
-   * Charges the card. If the provider cannot be reached or rejects the
-   * request, the transaction ends in ERROR instead of failing the call:
-   * it already exists and the customer must see its final status.
-   */
-  private async charge(
+   private async charge(
     transaction: Transaction,
     customer: Customer,
     input: CreateTransactionInput,
@@ -180,13 +176,13 @@ export class CreateTransactionUseCase {
     );
   }
 
-  private async update(
+  private update(
     transaction: Transaction,
   ): AsyncResult<Transaction, TransactionError> {
-    const updated = await fromPromise(
+    return fromEffect(
       this.transactions.update(transaction),
+      transaction,
       transactionRepositoryError,
     );
-    return updated.map(() => transaction);
   }
 }

@@ -27,7 +27,6 @@ export class PaymentProviderError extends Error {
   }
 }
 
-/** The integrity signature the provider requires to accept a payment. */
 export const buildIntegritySignature = (
   reference: string,
   amountInCents: number,
@@ -41,7 +40,6 @@ const isStatus = (value: unknown): value is TransactionStatus =>
   typeof value === 'string' &&
   (TRANSACTION_STATUSES as readonly string[]).includes(value);
 
-/** Adapter for the payment provider's REST API (sandbox in this project). */
 export class HttpPaymentGateway implements PaymentGateway {
   private readonly logger = new Logger(HttpPaymentGateway.name);
 

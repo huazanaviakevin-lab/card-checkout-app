@@ -9,6 +9,7 @@ import {
   andThenAsync,
   AsyncResult,
   err,
+  fromEffect,
   fromPromise,
   ok,
 } from '../../shared/result';
@@ -55,11 +56,11 @@ export class CreateDeliveryUseCase {
     );
   }
 
-  private async save(delivery: Delivery): AsyncResult<Delivery, DeliveryError> {
-    const saved = await fromPromise(
+  private save(delivery: Delivery): AsyncResult<Delivery, DeliveryError> {
+    return fromEffect(
       this.deliveries.save(delivery),
+      delivery,
       deliveryRepositoryError,
     );
-    return saved.map(() => delivery);
   }
 }
