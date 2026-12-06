@@ -1,4 +1,5 @@
 import { err, ok, Result } from '../../shared/result';
+import { normalizeText } from '../../shared/utils/text';
 import { invalidProduct, ProductError } from './product.errors';
 
 export interface ProductProps {
@@ -9,17 +10,12 @@ export interface ProductProps {
   stock: number;
   imageUrl: string;
 }
-
-/**
- * A product sold in the store. Prices are whole Colombian pesos (COP),
- * stored as integers to avoid floating point rounding errors.
- */
 export class Product {
   private constructor(private readonly props: ProductProps) {}
-
-  /** Creates a product after checking the business rules. */
+  
   static create(props: ProductProps): Result<Product, ProductError> {
-    if (props.name.trim().length === 0) {
+    const name = normalizeText(props.name);
+    if (name.length === 0) {
       return err(invalidProduct('name must not be empty'));
     }
     if (!Number.isInteger(props.price) || props.price <= 0) {
@@ -28,7 +24,7 @@ export class Product {
     if (!Number.isInteger(props.stock) || props.stock < 0) {
       return err(invalidProduct('stock must be a non-negative integer'));
     }
-    return ok(new Product({ ...props, name: props.name.trim() }));
+    return ok(new Product({ ...props, name }));
   }
 
   get id(): string {

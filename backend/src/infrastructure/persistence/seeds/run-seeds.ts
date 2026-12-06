@@ -18,9 +18,11 @@ async function runSeeds(): Promise<void> {
       .into(ProductOrmEntity)
       .values(PRODUCTS_SEED)
       .orIgnore()
+      .returning(['id'])
       .execute();
 
-    const inserted = result.identifiers.filter(Boolean).length;
+    // With ON CONFLICT DO NOTHING, Postgres only returns the rows it inserted.
+    const inserted = (result.raw as unknown[]).length;
     logger.log(
       `Products seeded: ${inserted} inserted, ${PRODUCTS_SEED.length - inserted} already existed`,
     );
