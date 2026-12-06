@@ -4,7 +4,7 @@ import {
   CustomerError,
   customerRepositoryError,
 } from '../../domain/customer/customer.errors';
-import { andThenAsync, AsyncResult, fromPromise } from '../../shared/result';
+import { andThenAsync, AsyncResult, fromEffect } from '../../shared/result';
 import { CustomerRepository } from '../ports/customer.repository';
 
 export interface CreateCustomerInput {
@@ -23,11 +23,11 @@ export class CreateCustomerUseCase {
     return andThenAsync(customer, (valid) => this.save(valid));
   }
 
-  private async save(customer: Customer): AsyncResult<Customer, CustomerError> {
-    const saved = await fromPromise(
+  private save(customer: Customer): AsyncResult<Customer, CustomerError> {
+    return fromEffect(
       this.customers.save(customer),
+      customer,
       customerRepositoryError,
     );
-    return saved.map(() => customer);
   }
 }

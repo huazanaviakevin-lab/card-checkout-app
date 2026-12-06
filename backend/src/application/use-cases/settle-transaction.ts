@@ -6,12 +6,7 @@ import {
   TransactionError,
   transactionRepositoryError,
 } from '../../domain/transaction/transaction.errors';
-import {
-  andThenAsync,
-  AsyncResult,
-  fromPromise,
-  ok,
-} from '../../shared/result';
+import { andThenAsync, AsyncResult, fromEffect, ok } from '../../shared/result';
 import { DeliveryRepository } from '../ports/delivery.repository';
 import { ProductRepository } from '../ports/product.repository';
 import { TransactionRepository } from '../ports/transaction.repository';
@@ -45,20 +40,20 @@ export class SettleTransaction {
     );
   }
 
-  private async update(
+  private update(
     transaction: Transaction,
   ): AsyncResult<Transaction, TransactionError> {
-    const updated = await fromPromise(
+    return fromEffect(
       this.transactions.update(transaction),
+      transaction,
       transactionRepositoryError,
     );
-    return updated.map(() => transaction);
   }
 
-  private async fulfil(
+  private fulfil(
     transaction: Transaction,
   ): AsyncResult<Transaction, TransactionError> {
-    const fulfilled = await fromPromise(
+    return fromEffect(
       (async () => {
         await this.products.decreaseStock(
           transaction.productId,
@@ -69,8 +64,8 @@ export class SettleTransaction {
           await this.deliveries.update(delivery.assign());
         }
       })(),
+      transaction,
       transactionRepositoryError,
     );
-    return fulfilled.map(() => transaction);
   }
 }
