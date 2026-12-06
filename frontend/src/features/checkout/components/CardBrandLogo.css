@@ -1,0 +1,13 @@
+.card-brand {
+  width: 2.5rem;
+  height: auto;
+  flex-shrink: 0;
+  transition:
+    opacity var(--transition-fast),
+    filter var(--transition-fast);
+}
+
+.card-brand--muted {
+  filter: grayscale(1);
+  opacity: 0.35;
+}

@@ -3,6 +3,7 @@ import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { Alert } from '../../shared/ui/Alert/Alert';
 import { Button } from '../../shared/ui/Button/Button';
 import { VisuallyHidden } from '../../shared/ui/VisuallyHidden/VisuallyHidden';
+import { checkoutStarted } from '../checkout/checkout.slice';
 import { ProductCard } from './components/ProductCard';
 import { ProductCardSkeleton } from './components/ProductCardSkeleton';
 import { ProductGrid } from './components/ProductGrid';
@@ -85,7 +86,10 @@ export function ProductsPage() {
           <ProductGrid>
             {products.map((product) => (
               <li key={product.id}>
-                <ProductCard product={product} />
+                <ProductCard
+                  product={product}
+                  onBuy={({ id }) => dispatch(checkoutStarted(id))}
+                />
               </li>
             ))}
           </ProductGrid>
