@@ -24,8 +24,11 @@ export const PRODUCTS: Product[] = [
 
 export const fakeExtra = (overrides: Partial<ThunkExtra> = {}): ThunkExtra => ({
   productsApi: { getProducts: jest.fn().mockResolvedValue(PRODUCTS) },
+  checkoutApi: { getFees: jest.fn().mockResolvedValue(FEES) },
   ...overrides,
 });
+
+export const FEES = { baseFee: 3000, deliveryFee: 10000 };
 
 interface RenderOptions {
   extra?: ThunkExtra;

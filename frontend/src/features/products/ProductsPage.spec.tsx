@@ -56,4 +56,21 @@ describe('ProductsPage', () => {
     );
     expect(getProducts).toHaveBeenCalledTimes(2);
   });
+
+  it('adds a product to the cart and shows how many units it has', async () => {
+    const { store } = renderWithStore(<ProductsPage />, {
+      preloadedState: {
+        products: { items: PRODUCTS, status: 'succeeded', error: null },
+      },
+    });
+
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Agregar al carrito' })[0],
+    );
+
+    expect(store.getState().cart.items).toEqual([
+      { productId: PRODUCTS[0].id, quantity: 1 },
+    ]);
+    expect(screen.getByText('1 en el carrito')).toBeInTheDocument();
+  });
 });

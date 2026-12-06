@@ -3,13 +3,22 @@ import { createPortal } from 'react-dom';
 import { CloseIcon } from '../icons/icons';
 import './Modal.css';
 
+export type ModalPlacement = 'center' | 'bottom';
+
 interface ModalProps {
   title: string;
+  /** `bottom` keeps the panel docked to the bottom edge on every screen. */
+  placement?: ModalPlacement;
   onClose: () => void;
   children: ReactNode;
 }
 
-export function Modal({ title, onClose, children }: ModalProps) {
+export function Modal({
+  title,
+  placement = 'center',
+  onClose,
+  children,
+}: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -38,7 +47,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
 
   return createPortal(
     <div
-      className="modal-overlay"
+      className={`modal-overlay modal-overlay--${placement}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
