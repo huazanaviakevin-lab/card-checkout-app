@@ -17,6 +17,13 @@ export class TypeOrmDeliveryRepository implements DeliveryRepository {
     await this.repository.insert(toDeliveryRow(delivery));
   }
 
+  async update(delivery: Delivery): Promise<void> {
+    await this.repository.update(
+      { id: delivery.id },
+      { status: delivery.status },
+    );
+  }
+
   async findById(id: string): Promise<Delivery | null> {
     const row = await this.repository.findOneBy({ id });
     return row ? toDomainDelivery(row) : null;

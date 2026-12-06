@@ -2,13 +2,22 @@ import { err, ok, Result } from '../../shared/result';
 import { normalizeText } from '../../shared/utils/text';
 import { DeliveryError, invalidDelivery } from './delivery.errors';
 
+export const DELIVERY_STATUSES = ['PENDING', 'ASSIGNED'] as const;
+
+export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+
 export interface DeliveryProps {
   id: string;
   customerId: string;
   address: string;
   city: string;
   department: string;
+  status: DeliveryStatus;
 }
+
+export type CreateDeliveryProps = Omit<DeliveryProps, 'status'> & {
+  status?: DeliveryStatus;
+};
 
 const checkLength = (
   field: string,
@@ -24,7 +33,7 @@ const checkLength = (
 export class Delivery {
   private constructor(private readonly props: DeliveryProps) {}
 
-  static create(props: DeliveryProps): Result<Delivery, DeliveryError> {
+  static create(props: CreateDeliveryProps): Result<Delivery, DeliveryError> {
     const address = normalizeText(props.address);
     const city = normalizeText(props.city);
     const department = normalizeText(props.department);
@@ -36,6 +45,10 @@ export class Delivery {
     if (lengthError) {
       return err(invalidDelivery(lengthError));
     }
+    const status = props.status ?? 'PENDING';
+    if (!DELIVERY_STATUSES.includes(status)) {
+      return err(invalidDelivery(`unknown status ${status}`));
+    }
 
     return ok(
       new Delivery({
@@ -44,6 +57,7 @@ export class Delivery {
         address,
         city,
         department,
+        status,
       }),
     );
   }
@@ -66,6 +80,15 @@ export class Delivery {
 
   get department(): string {
     return this.props.department;
+  }
+
+  get status(): DeliveryStatus {
+    return this.props.status;
+  }
+
+  /** Marks the delivery as assigned once its purchase is approved. */
+  assign(): Delivery {
+    return new Delivery({ ...this.props, status: 'ASSIGNED' });
   }
 
   toPrimitives(): DeliveryProps {

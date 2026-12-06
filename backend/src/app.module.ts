@@ -8,6 +8,7 @@ import { CustomersModule } from './infrastructure/http/customers/customers.modul
 import { DeliveriesModule } from './infrastructure/http/deliveries/deliveries.module';
 import { HealthModule } from './infrastructure/http/health/health.module';
 import { ProductsModule } from './infrastructure/http/products/products.module';
+import { TransactionsModule } from './infrastructure/http/transactions/transactions.module';
 import { DatabaseModule } from './infrastructure/persistence/database.module';
 
 @Module({
@@ -31,6 +32,7 @@ import { DatabaseModule } from './infrastructure/persistence/database.module';
     ProductsModule,
     CustomersModule,
     DeliveriesModule,
+    TransactionsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

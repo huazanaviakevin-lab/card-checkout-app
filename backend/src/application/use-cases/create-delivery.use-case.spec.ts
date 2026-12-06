@@ -39,6 +39,7 @@ describe('CreateDeliveryUseCase', () => {
       address: 'Carrera 7 # 32-16',
       city: 'Medellín',
       department: 'Antioquia',
+      status: 'PENDING',
     });
     expect(deliveries.items).toHaveLength(1);
   });
@@ -102,6 +103,7 @@ describe('CreateDeliveryUseCase', () => {
     const cause = new Error('db down');
     const deliveries: DeliveryRepository = {
       save: jest.fn().mockRejectedValue(cause),
+      update: jest.fn(),
       findById: jest.fn(),
     };
 

@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -8,9 +9,11 @@ import {
   PrimaryColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import type { DeliveryStatus } from '../../../domain/delivery/delivery';
 import { CustomerOrmEntity } from './customer.orm-entity';
 
 @Entity({ name: 'deliveries' })
+@Check('CHK_deliveries_status', `"status" IN ('PENDING', 'ASSIGNED')`)
 export class DeliveryOrmEntity {
   @PrimaryColumn('uuid', { primaryKeyConstraintName: 'PK_deliveries_id' })
   id: string;
@@ -37,6 +40,9 @@ export class DeliveryOrmEntity {
 
   @Column({ type: 'varchar', length: 80 })
   department: string;
+
+  @Column({ type: 'varchar', length: 20, default: 'PENDING' })
+  status: DeliveryStatus;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

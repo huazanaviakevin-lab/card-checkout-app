@@ -8,6 +8,7 @@ export const toDomainDelivery = (row: DeliveryOrmEntity): Delivery =>
     address: row.address,
     city: row.city,
     department: row.department,
+    status: row.status,
   }).match({
     ok: (delivery) => delivery,
     err: (error) => {
@@ -25,4 +26,5 @@ export const toDeliveryRow = (
   address: delivery.address,
   city: delivery.city,
   department: delivery.department,
+  status: delivery.status,
 });

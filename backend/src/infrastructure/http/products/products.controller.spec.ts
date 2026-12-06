@@ -87,6 +87,7 @@ describe('ProductsController', () => {
       const failing: ProductRepository = {
         findAll: jest.fn().mockRejectedValue(new Error('db down')),
         findById: jest.fn().mockRejectedValue(new Error('db down')),
+        decreaseStock: jest.fn(),
       };
       app = await createApp(failing);
     });
