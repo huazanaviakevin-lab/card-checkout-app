@@ -12,7 +12,6 @@ export interface CreateCustomerInput {
   email: string;
   phone: string;
 }
-
 export class CreateCustomerUseCase {
   constructor(
     private readonly customers: CustomerRepository,

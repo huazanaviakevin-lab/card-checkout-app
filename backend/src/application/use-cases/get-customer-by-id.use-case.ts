@@ -6,8 +6,6 @@ import {
 } from '../../domain/customer/customer.errors';
 import { AsyncResult, err, fromPromise, ok } from '../../shared/result';
 import { CustomerRepository } from '../ports/customer.repository';
-
-/** Finds one customer by id. Fails with CUSTOMER_NOT_FOUND if it does not exist. */
 export class GetCustomerByIdUseCase {
   constructor(private readonly customers: CustomerRepository) {}
 

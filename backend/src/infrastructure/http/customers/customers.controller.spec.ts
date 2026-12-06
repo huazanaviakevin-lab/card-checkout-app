@@ -1,7 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { configureApp } from '../../../app.setup';
 import { CustomerRepository } from '../../../application/ports/customer.repository';
 import { CreateCustomerUseCase } from '../../../application/use-cases/create-customer.use-case';
 import {
@@ -9,6 +7,7 @@ import {
   InMemoryCustomerRepository,
 } from '../../../application/use-cases/customer.test-helpers';
 import { GetCustomerByIdUseCase } from '../../../application/use-cases/get-customer-by-id.use-case';
+import { createTestApp } from '../utils/test-app.test-helpers';
 import { CustomersController } from './customers.controller';
 
 const NEW_ID = '9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f';
@@ -19,10 +18,8 @@ const validBody = {
   phone: '+57 310 555 1234',
 };
 
-const createApp = async (
-  repository: CustomerRepository,
-): Promise<INestApplication> => {
-  const moduleRef = await Test.createTestingModule({
+const createApp = (repository: CustomerRepository): Promise<INestApplication> =>
+  createTestApp({
     controllers: [CustomersController],
     providers: [
       {
@@ -34,13 +31,7 @@ const createApp = async (
         useValue: new GetCustomerByIdUseCase(repository),
       },
     ],
-  }).compile();
-
-  const app = moduleRef.createNestApplication({ logger: false });
-  configureApp(app, { corsOrigin: ['http://localhost:5173'] });
-  await app.init();
-  return app;
-};
+  });
 
 describe('CustomersController', () => {
   describe('with a working storage', () => {
