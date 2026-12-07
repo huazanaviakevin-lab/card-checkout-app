@@ -8,4 +8,6 @@ export interface ThunkExtra {
   checkoutApi: CheckoutApi;
   paymentApi: PaymentApi;
   wait: (ms: number) => Promise<void>;
+  /** Id for a new transaction, known before the API answers. */
+  newId: () => string;
 }

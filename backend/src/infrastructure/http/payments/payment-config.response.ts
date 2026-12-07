@@ -1,6 +1,6 @@
 import type { PaymentConfig } from '../../../application/use-cases/get-payment-config.use-case';
 
-export class PaymentConfigResponse { 
+export class PaymentConfigResponse {
   publicKey: string;
   cardTokenUrl: string;
   acceptanceToken: string;

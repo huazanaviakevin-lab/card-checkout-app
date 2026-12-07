@@ -28,6 +28,7 @@ export const fakeExtra = (overrides: Partial<ThunkExtra> = {}): ThunkExtra => ({
   checkoutApi: { getFees: jest.fn().mockResolvedValue(FEES) },
   paymentApi: fakePaymentApi(),
   wait: jest.fn().mockResolvedValue(undefined),
+  newId: jest.fn().mockReturnValue('tx-new'),
   ...overrides,
 });
 

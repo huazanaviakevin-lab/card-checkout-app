@@ -9,6 +9,7 @@ import {
 import {
   insufficientStock,
   invalidTransaction,
+  transactionAlreadyExists,
   transactionCustomerNotFound,
   transactionDeliveryNotFound,
   TransactionError,
@@ -37,6 +38,11 @@ export interface CreateTransactionItemInput {
 }
 
 export interface CreateTransactionInput {
+  /**
+   * Optional id chosen by the client, so it knows the transaction before the
+   * answer arrives and can follow it after a page refresh.
+   */
+  id?: string;
   items: CreateTransactionItemInput[];
   customerId: string;
   deliveryId: string;
@@ -51,7 +57,6 @@ interface PurchaseContext {
   customer: Customer;
   delivery: Delivery;
 }
-
 
 const collect = <T, E>(results: Result<T, E>[]): Result<T[], E> =>
   results.reduce<Result<T[], E>>(
@@ -74,15 +79,29 @@ export class CreateTransactionUseCase {
   async execute(
     input: CreateTransactionInput,
   ): AsyncResult<Transaction, TransactionError> {
-    const context = await this.loadContext(input);
+    const id = input.id ?? this.generateId();
+    const context = await andThenAsync(await this.ensureNewId(id), () =>
+      this.loadContext(input),
+    );
 
     return andThenAsync(context, (ctx) =>
       andThenAsync(
-        andThenAsync(this.openTransaction(ctx, input), (opened) =>
+        andThenAsync(this.openTransaction(id, ctx, input), (opened) =>
           this.save(opened),
         ),
         (saved) => this.charge(saved, ctx.customer, input),
       ),
+    );
+  }
+
+  /** A repeated id means the same payment was sent twice: never charge twice. */
+  private async ensureNewId(id: string): AsyncResult<string, TransactionError> {
+    const existing = await fromPromise(
+      this.transactions.findById(id),
+      transactionRepositoryError,
+    );
+    return existing.andThen((found) =>
+      found ? err(transactionAlreadyExists(id)) : ok(id),
     );
   }
 
@@ -123,6 +142,7 @@ export class CreateTransactionUseCase {
   }
 
   private openTransaction(
+    id: string,
     { products, customer, delivery }: PurchaseContext,
     input: CreateTransactionInput,
   ): Result<Transaction, TransactionError> {
@@ -136,7 +156,7 @@ export class CreateTransactionUseCase {
     }
 
     return Transaction.open({
-      id: this.generateId(),
+      id,
       customerId: customer.id,
       deliveryId: delivery.id,
       items: input.items.map((item, index) => ({

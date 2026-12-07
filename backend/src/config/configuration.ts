@@ -70,7 +70,7 @@ export const buildConfig = (env: Env = process.env): AppConfig => ({
     timeoutMs: toInt(env.PAYMENT_TIMEOUT_MS, 15000),
   },
   fees: {
-    baseFee: toInt(env.CHECKOUT_BASE_FEE, 0),
+    baseFee: toInt(env.CHECKOUT_BASE_FEE, 3000),
     deliveryFee: toInt(env.CHECKOUT_DELIVERY_FEE, 10000),
   },
 });

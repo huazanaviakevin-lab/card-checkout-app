@@ -133,6 +133,10 @@ export function CheckoutSummary() {
               <dd>{formatCOP(totals.subtotal)}</dd>
             </div>
             <div>
+              <dt>Tarifa base</dt>
+              <dd>{formatCOP(totals.baseFee)}</dd>
+            </div>
+            <div>
               <dt>
                 <TruckIcon size={16} /> Envío
               </dt>

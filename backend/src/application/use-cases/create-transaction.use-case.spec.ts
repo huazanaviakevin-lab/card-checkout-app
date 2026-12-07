@@ -295,6 +295,53 @@ describe('CreateTransactionUseCase', () => {
     });
   });
 
+  it('uses the id chosen by the client', async () => {
+    const clientId = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
+    const gateway = new FakePaymentGateway();
+    const { transactions, useCase } = setup({ gateway });
+
+    const result = await useCase.execute({ ...input, id: clientId });
+
+    expect(result.isOk() && result.value.id).toBe(clientId);
+    expect(transactions.items[0].id).toBe(clientId);
+    expect(gateway.requests[0].reference).toBe(clientId);
+  });
+
+  it('never charges twice for a repeated id', async () => {
+    const gateway = new FakePaymentGateway();
+    const { useCase } = setup({ gateway });
+    await useCase.execute(input);
+
+    const result = await useCase.execute({ ...input, id: NEW_ID });
+
+    expect(result.isErr() && result.error).toEqual({
+      type: 'TRANSACTION_ALREADY_EXISTS',
+      transactionId: NEW_ID,
+    });
+    expect(gateway.requests).toHaveLength(1);
+  });
+
+  it('fails with a repository error when the id cannot be checked', async () => {
+    const cause = new Error('db down');
+    const gateway = new FakePaymentGateway();
+    const { useCase } = setup({
+      gateway,
+      transactions: {
+        save: jest.fn(),
+        update: jest.fn(),
+        findById: jest.fn().mockRejectedValue(cause),
+      },
+    });
+
+    const result = await useCase.execute(input);
+
+    expect(result.isErr() && result.error).toEqual({
+      type: 'TRANSACTION_REPOSITORY_ERROR',
+      cause,
+    });
+    expect(gateway.requests).toHaveLength(0);
+  });
+
   it('generates a UUID when no id generator is given', async () => {
     const transactions = new InMemoryTransactionRepository();
     const products = new InMemoryProductRepository([product, speaker]);

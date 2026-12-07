@@ -11,6 +11,8 @@ export interface PaymentState {
   tokenizing: boolean;
   tokenError: string | null;
   status: PaymentStatus;
+  /** Known as soon as the payment starts, before the API answers. */
+  transactionId: string | null;
   transaction: PaymentTransaction | null;
   error: string | null;
 }
@@ -21,6 +23,7 @@ export const initialPaymentState: PaymentState = {
   tokenizing: false,
   tokenError: null,
   status: 'idle',
+  transactionId: null,
   transaction: null,
   error: null,
 };
@@ -48,14 +51,16 @@ const paymentSlice = createSlice({
       state.tokenizing = false;
       state.tokenError = action.payload;
     },
-    paymentStarted(state) {
+    paymentStarted(state, action: PayloadAction<string>) {
       state.status = 'processing';
+      state.transactionId = action.payload;
       state.transaction = null;
       state.error = null;
     },
     /** The tokens are single use: once a transaction exists they are dropped. */
     paymentUpdated(state, action: PayloadAction<PaymentTransaction>) {
       state.transaction = action.payload;
+      state.transactionId = action.payload.id;
       state.cardToken = null;
       state.acceptance = null;
       state.status =
@@ -68,6 +73,7 @@ const paymentSlice = createSlice({
     paymentFailed(state, action: PayloadAction<string>) {
       state.status = 'failed';
       state.error = action.payload;
+      state.transactionId = null;
       state.cardToken = null;
       state.acceptance = null;
     },

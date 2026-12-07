@@ -166,12 +166,27 @@ describe('TransactionsController', () => {
         },
       ],
       ['an empty card token', { cardToken: '' }],
+      ['an id that is not a UUID v4', { id: 'tx-1' }],
       ['raw card data', { cardNumber: '4242424242424242' }],
     ])('POST /transactions answers 400 for %s', async (_case, overrides) => {
       await request(app.getHttpServer())
         .post('/api/v1/transactions')
         .send({ ...validBody, ...overrides })
         .expect(400);
+    });
+
+    it('POST /transactions keeps the id chosen by the client', async () => {
+      const clientId = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
+
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/transactions')
+        .send({ ...validBody, id: clientId })
+        .expect(201);
+
+      expect(response.body).toMatchObject({
+        id: clientId,
+        reference: clientId,
+      });
     });
 
     it('POST /transactions answers 404 when the product does not exist', async () => {

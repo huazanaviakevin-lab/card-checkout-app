@@ -109,7 +109,7 @@ describe('CheckoutSummary', () => {
 
     const region = screen.getByRole('region', { name: 'Total a pagar' });
     expect(region).toHaveTextContent(/Productos\s*\$\s*509\.700/);
-    expect(region).not.toHaveTextContent(/Tarifa base/);
+    expect(region).toHaveTextContent(/Tarifa base\s*\$\s*3\.000/);
     expect(region).toHaveTextContent(/Envío\s*\$\s*10\.000/);
     expect(region).toHaveTextContent(/Total\s*\$\s*522\.700/);
   });
