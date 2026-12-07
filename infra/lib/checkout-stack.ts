@@ -112,15 +112,13 @@ export class CheckoutStack extends Stack {
       CHECKOUT_BASE_FEE: String(props.fees.baseFee),
       CHECKOUT_DELIVERY_FEE: String(props.fees.deliveryFee),
     };
+    // IAM compares the path as requested, with or without the last slash.
+    const pathName = PAYMENT_PARAMETERS_PATH.replace(/^\/|\/$/g, '');
     const readPaymentParameters = new iam.PolicyStatement({
       actions: ['ssm:GetParametersByPath'],
-      resources: [
-        this.formatArn({
-          service: 'ssm',
-          resource: 'parameter',
-          resourceName: PAYMENT_PARAMETERS_PATH.replace(/^\/|\/$/g, ''),
-        }),
-      ],
+      resources: [pathName, `${pathName}/`].map((resourceName) =>
+        this.formatArn({ service: 'ssm', resource: 'parameter', resourceName }),
+      ),
     });
 
     const apiFunction = new lambda.Function(this, 'ApiFunction', {
@@ -240,6 +238,21 @@ export class CheckoutStack extends Stack {
       },
     );
 
+    // Caches only what the API marks with Cache-Control (product images).
+    // The managed "UseOriginCacheControlHeaders" policies put Host in the
+    // cache key, which forwards it and makes API Gateway answer 403.
+    const apiCachePolicy = new cloudfront.CachePolicy(this, 'ApiCachePolicy', {
+      comment: 'API: origin Cache-Control, no Host header',
+      defaultTtl: Duration.seconds(0),
+      minTtl: Duration.seconds(0),
+      maxTtl: Duration.days(365),
+      queryStringBehavior: cloudfront.CacheQueryStringBehavior.all(),
+      headerBehavior: cloudfront.CacheHeaderBehavior.none(),
+      cookieBehavior: cloudfront.CacheCookieBehavior.none(),
+      enableAcceptEncodingGzip: true,
+      enableAcceptEncodingBrotli: true,
+    });
+
     const apiOrigin = new origins.HttpOrigin(
       `${api.apiId}.execute-api.${this.region}.${this.urlSuffix}`,
       {
@@ -268,9 +281,7 @@ export class CheckoutStack extends Stack {
             cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
           allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
           // Only what the API marks as cacheable (product images) is cached.
-          cachePolicy:
-            cloudfront.CachePolicy
-              .USE_ORIGIN_CACHE_CONTROL_HEADERS_QUERY_STRINGS,
+          cachePolicy: apiCachePolicy,
           originRequestPolicy:
             cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
           compress: true,
