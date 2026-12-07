@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { paymentUpdated } from '../payment/payment.slice';
+import { fetchProducts } from '../products/products.slice';
 
 export const MAX_QUANTITY_PER_PRODUCT = 10;
 
@@ -55,9 +56,20 @@ const cartSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    builder.addCase(paymentUpdated, (state, action) => {
-      if (action.payload.status === 'APPROVED') state.items = [];
-    });
+    builder
+      .addCase(paymentUpdated, (state, action) => {
+        if (action.payload.status === 'APPROVED') state.items = [];
+      })
+      .addCase(fetchProducts.fulfilled, (state, action) => {
+        // A cart restored after a refresh may point to products that ran out.
+        state.items = state.items.flatMap((item) => {
+          const product = action.payload.find((p) => p.id === item.productId);
+          const max = product ? maxQuantityFor(product.stock) : 0;
+          return max === 0
+            ? []
+            : [{ ...item, quantity: Math.min(item.quantity, max) }];
+        });
+      });
   },
 });
 
