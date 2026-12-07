@@ -89,13 +89,24 @@ describe('CheckoutStack', () => {
         Statement: Match.arrayWith([
           Match.objectLike({
             Action: 'ssm:GetParametersByPath',
-            Resource: Match.objectLike({
-              'Fn::Join': Match.arrayWith([
-                Match.arrayWith([
-                  Match.stringLikeRegexp(':parameter/card-checkout/payment$'),
+            Resource: [
+              Match.objectLike({
+                'Fn::Join': Match.arrayWith([
+                  Match.arrayWith([
+                    Match.stringLikeRegexp(':parameter/card-checkout/payment$'),
+                  ]),
                 ]),
-              ]),
-            }),
+              }),
+              Match.objectLike({
+                'Fn::Join': Match.arrayWith([
+                  Match.arrayWith([
+                    Match.stringLikeRegexp(
+                      ':parameter/card-checkout/payment/$',
+                    ),
+                  ]),
+                ]),
+              }),
+            ],
           }),
         ]),
       },
@@ -154,6 +165,18 @@ describe('CheckoutStack', () => {
           }),
         ]),
       },
+    });
+  });
+
+  it('never forwards the viewer Host header to API Gateway', () => {
+    template.hasResourceProperties('AWS::CloudFront::CachePolicy', {
+      CachePolicyConfig: Match.objectLike({
+        DefaultTTL: 0,
+        ParametersInCacheKeyAndForwardedToOrigin: Match.objectLike({
+          HeadersConfig: { HeaderBehavior: 'none' },
+          QueryStringsConfig: { QueryStringBehavior: 'all' },
+        }),
+      }),
     });
   });
 
