@@ -8,7 +8,7 @@ export type ModalPlacement = 'center' | 'bottom';
 interface ModalProps {
   title: string;
   /** `bottom` keeps the panel docked to the bottom edge on every screen. */
-  placement?: ModalPlacement;  
+  placement?: ModalPlacement;
   dismissible?: boolean;
   onClose: () => void;
   children: ReactNode;
