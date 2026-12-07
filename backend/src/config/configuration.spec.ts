@@ -24,7 +24,7 @@ describe('buildConfig', () => {
       integrityKey: '',
       timeoutMs: 15000,
     });
-    expect(config.fees).toEqual({ baseFee: 0, deliveryFee: 10000 });
+    expect(config.fees).toEqual({ baseFee: 3000, deliveryFee: 10000 });
   });
 
   it('maps every environment variable', () => {

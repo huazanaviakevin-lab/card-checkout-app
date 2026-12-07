@@ -44,6 +44,8 @@ export interface DeliveryInput {
 }
 
 export interface TransactionInput {
+  /** Chosen here so the payment can be followed after a refresh. */
+  id: string;
   items: { productId: string; quantity: number }[];
   customerId: string;
   deliveryId: string;

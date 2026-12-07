@@ -19,9 +19,13 @@ import {
   MAX_POLLS,
   OUT_OF_STOCK_MESSAGE,
   PAYMENT_FAILED_MESSAGE,
+  PAYMENT_NOT_STARTED_MESSAGE,
+  PAYMENT_UNKNOWN_MESSAGE,
   payOrder,
   POLL_INTERVAL_MS,
   refreshPayment,
+  RESUME_ATTEMPTS,
+  resumePayment,
   submitCard,
 } from './payment.thunks';
 
@@ -150,6 +154,7 @@ describe('payOrder', () => {
       department: DELIVERY.department,
     });
     expect(api.createTransaction).toHaveBeenCalledWith({
+      id: 'tx-new',
       items: [{ productId: headphones.id, quantity: 2 }],
       customerId: 'customer-1',
       deliveryId: 'delivery-1',
@@ -313,5 +318,98 @@ describe('refreshPayment', () => {
     await store.dispatch(refreshPayment());
 
     expect(extra.paymentApi.getTransaction).not.toHaveBeenCalled();
+  });
+});
+
+describe('resumePayment', () => {
+  const resumingWith = (
+    getTransaction: jest.Mock,
+    payment: Partial<RootState['payment']> = {},
+  ) => {
+    const extra = fakeExtra({
+      paymentApi: fakePaymentApi({ getTransaction }),
+    });
+    const store = storeWith(extra, {
+      ...readyToPay,
+      checkout: { ...initialCheckoutState, step: 'result' },
+      payment: {
+        ...initialPaymentState,
+        status: 'processing',
+        transactionId: 'tx-1',
+        ...payment,
+      },
+    });
+    return { extra, store };
+  };
+
+  it('finds a payment whose answer was lost and follows it to the end', async () => {
+    const getTransaction = jest
+      .fn()
+      .mockRejectedValueOnce(new HttpError(404, 'not found'))
+      .mockResolvedValueOnce(transactionWith('PENDING'))
+      .mockResolvedValueOnce(transactionWith('APPROVED'));
+    const { extra, store } = resumingWith(getTransaction);
+
+    await store.dispatch(resumePayment());
+
+    expect(getTransaction).toHaveBeenCalledWith('tx-1');
+    expect(extra.wait).toHaveBeenCalledWith(POLL_INTERVAL_MS);
+    expect(store.getState().payment).toMatchObject({
+      status: 'finished',
+      transaction: { status: 'APPROVED' },
+    });
+  });
+
+  it('tells the buyer nothing was charged when the payment never started', async () => {
+    const getTransaction = jest
+      .fn()
+      .mockRejectedValue(new HttpError(404, 'not found'));
+    const { extra, store } = resumingWith(getTransaction);
+
+    await store.dispatch(resumePayment());
+
+    expect(getTransaction).toHaveBeenCalledTimes(RESUME_ATTEMPTS);
+    expect(extra.wait).toHaveBeenCalledTimes(RESUME_ATTEMPTS - 1);
+    expect(store.getState().payment).toMatchObject({
+      status: 'failed',
+      error: PAYMENT_NOT_STARTED_MESSAGE,
+      transactionId: null,
+    });
+  });
+
+  it('does not claim nothing was charged when the API cannot be reached', async () => {
+    const { store } = resumingWith(
+      jest.fn().mockRejectedValue(new HttpError(0, 'offline')),
+    );
+
+    await store.dispatch(resumePayment());
+
+    expect(store.getState().payment.error).toBe(PAYMENT_UNKNOWN_MESSAGE);
+  });
+
+  it('checks again a saved payment that was still pending', async () => {
+    const { store } = resumingWith(
+      jest.fn().mockResolvedValue(transactionWith('APPROVED')),
+      { transaction: transactionWith('PENDING') },
+    );
+
+    await store.dispatch(resumePayment());
+
+    expect(store.getState().payment.transaction?.status).toBe('APPROVED');
+  });
+
+  it.each([
+    [
+      'no payment was started',
+      { status: 'idle' as const, transactionId: null },
+    ],
+    ['the payment had failed', { status: 'failed' as const }],
+  ])('does nothing when %s', async (_, payment) => {
+    const getTransaction = jest.fn();
+    const { store } = resumingWith(getTransaction, payment);
+
+    await store.dispatch(resumePayment());
+
+    expect(getTransaction).not.toHaveBeenCalled();
   });
 });

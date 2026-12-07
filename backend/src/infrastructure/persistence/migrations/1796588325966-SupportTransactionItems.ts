@@ -58,7 +58,7 @@ export class SupportTransactionItems1796588325966 implements MigrationInterface 
       `ALTER TABLE "transaction_items" ADD CONSTRAINT "FK_transaction_items_product_id" FOREIGN KEY ("product_id") REFERENCES "products"("id") ON DELETE RESTRICT ON UPDATE NO ACTION`,
     );
   }
-  
+
   public async down(queryRunner: QueryRunner): Promise<void> {
     const [{ count }] = (await queryRunner.query(
       `SELECT COUNT(*)::int AS "count" FROM (SELECT 1 FROM "transaction_items" GROUP BY "transaction_id" HAVING COUNT(*) > 1) AS "multi"`,

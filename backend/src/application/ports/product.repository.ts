@@ -17,5 +17,5 @@ export interface ProductRepository {
   findAll(): Promise<Product[]>;
   findById(id: string): Promise<Product | null>;
   findImage(productId: string): Promise<ProductImage | null>;
-    decreaseStock(items: StockDecrease[]): Promise<boolean>;
+  decreaseStock(items: StockDecrease[]): Promise<boolean>;
 }

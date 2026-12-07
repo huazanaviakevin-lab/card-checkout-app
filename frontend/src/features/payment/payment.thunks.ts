@@ -31,6 +31,11 @@ export const OUT_OF_STOCK_MESSAGE =
   'Uno de los productos ya no tiene unidades suficientes. Revisa tu carrito.';
 export const PAYMENT_FAILED_MESSAGE =
   'No pudimos procesar el pago. Inténtalo de nuevo.';
+export const RESUME_ATTEMPTS = 5;
+export const PAYMENT_NOT_STARTED_MESSAGE =
+  'El pago no alcanzó a iniciarse antes de recargar la página y no se hizo ningún cobro. Ingresa la tarjeta de nuevo.';
+export const PAYMENT_UNKNOWN_MESSAGE =
+  'No pudimos consultar el estado de tu pago. Espera unos minutos antes de intentarlo de nuevo.';
 
 type AppThunk = (
   dispatch: AppDispatch,
@@ -119,7 +124,8 @@ export const payOrder = (): AppThunk => async (dispatch, getState, extra) => {
     return;
   }
 
-  dispatch(paymentStarted());
+  const id = extra.newId();
+  dispatch(paymentStarted(id));
   dispatch(checkoutResultShown());
 
   let transaction: PaymentTransaction;
@@ -136,6 +142,7 @@ export const payOrder = (): AppThunk => async (dispatch, getState, extra) => {
       department: delivery.department,
     });
     transaction = await extra.paymentApi.createTransaction({
+      id,
       items: lines.map(({ product, quantity }) => ({
         productId: product.id,
         quantity,
@@ -166,4 +173,32 @@ export const refreshPayment =
     if (!transaction || transaction.status !== 'PENDING') return;
     dispatch(paymentUpdated(transaction));
     await pollUntilFinal(dispatch, extra, transaction);
+  };
+
+export const resumePayment =
+  (): AppThunk => async (dispatch, getState, extra) => {
+    const { transaction, transactionId, status } = getState().payment;
+    if (transaction) {
+      await refreshPayment()(dispatch, getState, extra);
+      return;
+    }
+    if (status !== 'processing' || !transactionId) return;
+
+    let neverStarted = false;
+    for (let attempt = 0; attempt < RESUME_ATTEMPTS; attempt++) {
+      try {
+        const found = await extra.paymentApi.getTransaction(transactionId);
+        dispatch(paymentUpdated(found));
+        await pollUntilFinal(dispatch, extra, found);
+        return;
+      } catch (error) {
+        neverStarted = error instanceof HttpError && error.status === 404;
+      }
+      if (attempt < RESUME_ATTEMPTS - 1) await extra.wait(POLL_INTERVAL_MS);
+    }
+    dispatch(
+      paymentFailed(
+        neverStarted ? PAYMENT_NOT_STARTED_MESSAGE : PAYMENT_UNKNOWN_MESSAGE,
+      ),
+    );
   };

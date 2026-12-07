@@ -22,7 +22,7 @@ describe('envValidationSchema', () => {
       DB_PORT: 5432,
       DB_SSL: false,
       PAYMENT_TIMEOUT_MS: 15000,
-      CHECKOUT_BASE_FEE: 0,
+      CHECKOUT_BASE_FEE: 3000,
       CHECKOUT_DELIVERY_FEE: 10000,
     });
   });

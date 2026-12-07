@@ -36,7 +36,7 @@ describe('payment slice', () => {
   it('keeps processing while the transaction is pending and drops the tokens', () => {
     const started = paymentReducer(
       { ...initialPaymentState, cardToken: 'tok', acceptance: ACCEPTANCE },
-      paymentStarted(),
+      paymentStarted('tx-1'),
     );
 
     const state = paymentReducer(
@@ -44,8 +44,10 @@ describe('payment slice', () => {
       paymentUpdated(transactionWith('PENDING')),
     );
 
+    expect(started.transactionId).toBe('tx-1');
     expect(state).toMatchObject({
       status: 'processing',
+      transactionId: 'tx-1',
       cardToken: null,
       acceptance: null,
     });

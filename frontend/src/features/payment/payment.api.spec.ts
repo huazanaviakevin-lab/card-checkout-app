@@ -133,6 +133,7 @@ describe('createPaymentApi', () => {
       department: 'Cundinamarca',
     };
     const transaction = {
+      id: 'tx-1',
       items: [{ productId: 'p1', quantity: 1 }],
       customerId: 'c1',
       deliveryId: 'd1',
