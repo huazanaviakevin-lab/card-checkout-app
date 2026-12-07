@@ -6,6 +6,8 @@ export interface DatabaseConfig {
   name: string;
   ssl: boolean;
   logging: boolean;
+  /** Connections per app instance; keep it low on Lambda. */
+  poolMax: number;
 }
 
 export interface PaymentConfig {
@@ -57,6 +59,7 @@ export const buildConfig = (env: Env = process.env): AppConfig => ({
     name: env.DB_NAME ?? '',
     ssl: toBool(env.DB_SSL),
     logging: toBool(env.DB_LOGGING),
+    poolMax: toInt(env.DB_POOL_MAX, 10),
   },
   throttle: {
     ttlMs: toInt(env.THROTTLE_TTL_MS, 60000),

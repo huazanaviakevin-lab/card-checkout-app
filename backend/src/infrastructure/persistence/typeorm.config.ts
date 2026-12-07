@@ -13,7 +13,10 @@ export const buildTypeOrmOptions = (db: DatabaseConfig): DataSourceOptions => ({
   username: db.user,
   password: db.password,
   database: db.name,
-  ssl: db.ssl ? { rejectUnauthorized: false } : false,
+  // With SSL the server certificate is always verified (on Lambda the RDS
+  // certificates come from NODE_EXTRA_CA_CERTS).
+  ssl: db.ssl ? { rejectUnauthorized: true } : false,
+  extra: { max: db.poolMax },
   logging: db.logging,
   entities: [join(__dirname, 'entities', '*.orm-entity.{ts,js}')],
   migrations: [join(__dirname, 'migrations', '*.{ts,js}')],
