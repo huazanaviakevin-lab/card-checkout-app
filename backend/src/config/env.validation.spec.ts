@@ -21,6 +21,7 @@ describe('envValidationSchema', () => {
       PORT: 3000,
       DB_PORT: 5432,
       DB_SSL: false,
+      DB_POOL_MAX: 10,
       PAYMENT_TIMEOUT_MS: 15000,
       CHECKOUT_BASE_FEE: 3000,
       CHECKOUT_DELIVERY_FEE: 10000,

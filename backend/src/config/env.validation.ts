@@ -13,6 +13,7 @@ export const envValidationSchema = Joi.object({
   DB_NAME: Joi.string().required(),
   DB_SSL: Joi.boolean().default(false),
   DB_LOGGING: Joi.boolean().default(false),
+  DB_POOL_MAX: Joi.number().integer().min(1).max(50).default(10),
 
   THROTTLE_TTL_MS: Joi.number().integer().min(1).default(60000),
   THROTTLE_LIMIT: Joi.number().integer().min(1).default(100),

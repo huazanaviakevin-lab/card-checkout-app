@@ -15,6 +15,7 @@ const db: DatabaseConfig = {
   name: 'checkout',
   ssl: false,
   logging: false,
+  poolMax: 10,
 };
 
 describe('buildTypeOrmOptions', () => {
@@ -31,6 +32,7 @@ describe('buildTypeOrmOptions', () => {
       ssl: false,
       logging: false,
       synchronize: false,
+      extra: { max: 10 },
     });
   });
 
@@ -43,11 +45,11 @@ describe('buildTypeOrmOptions', () => {
     expect(migrations[0]).toMatch(/migrations[\\/]\*\.\{ts,js\}$/);
   });
 
-  it('enables SSL when required (e.g. managed cloud databases)', () => {
+  it('enables SSL and verifies the server certificate when required', () => {
     const options = buildTypeOrmOptions({
       ...db,
       ssl: true,
     }) as PostgresConnectionOptions;
-    expect(options.ssl).toEqual({ rejectUnauthorized: false });
+    expect(options.ssl).toEqual({ rejectUnauthorized: true });
   });
 });
