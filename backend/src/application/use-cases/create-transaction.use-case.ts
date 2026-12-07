@@ -9,6 +9,7 @@ import {
 import {
   insufficientStock,
   invalidTransaction,
+  transactionAlreadyExists,
   transactionCustomerNotFound,
   transactionDeliveryNotFound,
   TransactionError,
@@ -31,9 +32,18 @@ import { ProductRepository } from '../ports/product.repository';
 import { TransactionRepository } from '../ports/transaction.repository';
 import { SettleTransaction } from './settle-transaction';
 
-export interface CreateTransactionInput {
+export interface CreateTransactionItemInput {
   productId: string;
   quantity: number;
+}
+
+export interface CreateTransactionInput {
+  /**
+   * Optional id chosen by the client, so it knows the transaction before the
+   * answer arrives and can follow it after a page refresh.
+   */
+  id?: string;
+  items: CreateTransactionItemInput[];
   customerId: string;
   deliveryId: string;
   cardToken: string;
@@ -43,10 +53,16 @@ export interface CreateTransactionInput {
 }
 
 interface PurchaseContext {
-  product: Product;
+  products: Product[];
   customer: Customer;
   delivery: Delivery;
 }
+
+const collect = <T, E>(results: Result<T, E>[]): Result<T[], E> =>
+  results.reduce<Result<T[], E>>(
+    (all, result) => all.andThen((values) => result.map((v) => [...values, v])),
+    ok([]),
+  );
 
 export class CreateTransactionUseCase {
   constructor(
@@ -63,11 +79,14 @@ export class CreateTransactionUseCase {
   async execute(
     input: CreateTransactionInput,
   ): AsyncResult<Transaction, TransactionError> {
-    const context = await this.loadContext(input);
+    const id = input.id ?? this.generateId();
+    const context = await andThenAsync(await this.ensureNewId(id), () =>
+      this.loadContext(input),
+    );
 
     return andThenAsync(context, (ctx) =>
       andThenAsync(
-        andThenAsync(this.openTransaction(ctx, input), (opened) =>
+        andThenAsync(this.openTransaction(id, ctx, input), (opened) =>
           this.save(opened),
         ),
         (saved) => this.charge(saved, ctx.customer, input),
@@ -75,13 +94,28 @@ export class CreateTransactionUseCase {
     );
   }
 
+  /** A repeated id means the same payment was sent twice: never charge twice. */
+  private async ensureNewId(id: string): AsyncResult<string, TransactionError> {
+    const existing = await fromPromise(
+      this.transactions.findById(id),
+      transactionRepositoryError,
+    );
+    return existing.andThen((found) =>
+      found ? err(transactionAlreadyExists(id)) : ok(id),
+    );
+  }
+
   private async loadContext(
     input: CreateTransactionInput,
   ): AsyncResult<PurchaseContext, TransactionError> {
-    const [product, customer, delivery] = await Promise.all([
-      this.find(this.products.findById(input.productId), () =>
-        transactionProductNotFound(input.productId),
-      ),
+    const [products, customer, delivery] = await Promise.all([
+      Promise.all(
+        input.items.map(({ productId }) =>
+          this.find(this.products.findById(productId), () =>
+            transactionProductNotFound(productId),
+          ),
+        ),
+      ).then(collect),
       this.find(this.customers.findById(input.customerId), () =>
         transactionCustomerNotFound(input.customerId),
       ),
@@ -90,9 +124,9 @@ export class CreateTransactionUseCase {
       ),
     ]);
 
-    return product.andThen((p) =>
+    return products.andThen((p) =>
       customer.andThen((c) =>
-        delivery.map((d) => ({ product: p, customer: c, delivery: d })),
+        delivery.map((d) => ({ products: p, customer: c, delivery: d })),
       ),
     );
   }
@@ -108,7 +142,8 @@ export class CreateTransactionUseCase {
   }
 
   private openTransaction(
-    { product, customer, delivery }: PurchaseContext,
+    id: string,
+    { products, customer, delivery }: PurchaseContext,
     input: CreateTransactionInput,
   ): Result<Transaction, TransactionError> {
     if (delivery.customerId !== customer.id) {
@@ -121,18 +156,29 @@ export class CreateTransactionUseCase {
     }
 
     return Transaction.open({
-      id: this.generateId(),
-      productId: product.id,
+      id,
       customerId: customer.id,
       deliveryId: delivery.id,
-      quantity: input.quantity,
-      unitPrice: product.price,
+      items: input.items.map((item, index) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        unitPrice: products[index].price,
+      })),
       fees: this.fees,
-    }).andThen((transaction) =>
-      product.stock < transaction.quantity
-        ? err(insufficientStock(product.id, product.stock, input.quantity))
-        : ok(transaction),
-    );
+    }).andThen((transaction) => {
+      const short = input.items.findIndex(
+        (item, index) => products[index].stock < item.quantity,
+      );
+      return short === -1
+        ? ok(transaction)
+        : err(
+            insufficientStock(
+              products[short].id,
+              products[short].stock,
+              input.items[short].quantity,
+            ),
+          );
+    });
   }
 
   private save(

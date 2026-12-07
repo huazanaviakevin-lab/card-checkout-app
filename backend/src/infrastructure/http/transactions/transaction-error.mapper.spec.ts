@@ -8,6 +8,7 @@ import {
 import {
   insufficientStock,
   invalidTransaction,
+  transactionAlreadyExists,
   transactionCustomerNotFound,
   transactionDeliveryNotFound,
   transactionNotFound,
@@ -28,6 +29,11 @@ describe('toTransactionHttpException', () => {
   it.each([
     [invalidTransaction('bad'), BadRequestException, 'bad'],
     [transactionNotFound('t1'), NotFoundException, 'Transaction t1 not found'],
+    [
+      transactionAlreadyExists('t1'),
+      ConflictException,
+      'Transaction t1 already exists',
+    ],
     [
       transactionProductNotFound('p1'),
       NotFoundException,

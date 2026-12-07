@@ -6,10 +6,13 @@ export interface DatabaseConfig {
   name: string;
   ssl: boolean;
   logging: boolean;
+  /** Connections per app instance; keep it low on Lambda. */
+  poolMax: number;
 }
 
 export interface PaymentConfig {
   apiUrl: string;
+  publicKey: string;
   privateKey: string;
   integrityKey: string;
   timeoutMs: number;
@@ -56,6 +59,7 @@ export const buildConfig = (env: Env = process.env): AppConfig => ({
     name: env.DB_NAME ?? '',
     ssl: toBool(env.DB_SSL),
     logging: toBool(env.DB_LOGGING),
+    poolMax: toInt(env.DB_POOL_MAX, 10),
   },
   throttle: {
     ttlMs: toInt(env.THROTTLE_TTL_MS, 60000),
@@ -63,6 +67,7 @@ export const buildConfig = (env: Env = process.env): AppConfig => ({
   },
   payment: {
     apiUrl: (env.PAYMENT_API_URL ?? '').replace(/\/+$/, ''),
+    publicKey: env.PAYMENT_PUBLIC_KEY ?? '',
     privateKey: env.PAYMENT_PRIVATE_KEY ?? '',
     integrityKey: env.PAYMENT_INTEGRITY_KEY ?? '',
     timeoutMs: toInt(env.PAYMENT_TIMEOUT_MS, 15000),

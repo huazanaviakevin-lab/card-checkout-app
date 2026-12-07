@@ -26,3 +26,7 @@ Thumbs.db
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# AWS: Lambda package and CDK output
+.lambda/
+cdk.out/

@@ -6,6 +6,7 @@ const validEnv = {
   DB_PASSWORD: 'postgres',
   DB_NAME: 'checkout',
   PAYMENT_API_URL: 'https://sandbox.example.com/v1',
+  PAYMENT_PUBLIC_KEY: 'pub_test',
   PAYMENT_PRIVATE_KEY: 'prv_test',
   PAYMENT_INTEGRITY_KEY: 'integrity_test',
 };
@@ -20,6 +21,7 @@ describe('envValidationSchema', () => {
       PORT: 3000,
       DB_PORT: 5432,
       DB_SSL: false,
+      DB_POOL_MAX: 10,
       PAYMENT_TIMEOUT_MS: 15000,
       CHECKOUT_BASE_FEE: 3000,
       CHECKOUT_DELIVERY_FEE: 10000,
@@ -32,6 +34,7 @@ describe('envValidationSchema', () => {
     'DB_PASSWORD',
     'DB_NAME',
     'PAYMENT_API_URL',
+    'PAYMENT_PUBLIC_KEY',
     'PAYMENT_PRIVATE_KEY',
     'PAYMENT_INTEGRITY_KEY',
   ])('rejects a missing %s', (key) => {

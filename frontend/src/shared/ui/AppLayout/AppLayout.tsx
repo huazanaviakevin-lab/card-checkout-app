@@ -32,7 +32,6 @@ export function AppLayout({ children, actions }: AppLayoutProps) {
         <p className="app-layout__footer-brand">
           © {CURRENT_YEAR} {STORE_NAME}
         </p>
-        <p>Precios en pesos colombianos (COP) · Pagos en ambiente de pruebas</p>
       </footer>
     </div>
   );

@@ -15,10 +15,12 @@ describe('buildConfig', () => {
       name: '',
       ssl: false,
       logging: false,
+      poolMax: 10,
     });
     expect(config.throttle).toEqual({ ttlMs: 60000, limit: 100 });
     expect(config.payment).toEqual({
       apiUrl: '',
+      publicKey: '',
       privateKey: '',
       integrityKey: '',
       timeoutMs: 15000,
@@ -38,9 +40,11 @@ describe('buildConfig', () => {
       DB_NAME: 'shop',
       DB_SSL: 'true',
       DB_LOGGING: '1',
+      DB_POOL_MAX: '2',
       THROTTLE_TTL_MS: '1000',
       THROTTLE_LIMIT: '5',
       PAYMENT_API_URL: 'https://sandbox.example.com/v1/',
+      PAYMENT_PUBLIC_KEY: 'pub_test',
       PAYMENT_PRIVATE_KEY: 'prv_test',
       PAYMENT_INTEGRITY_KEY: 'integrity_test',
       PAYMENT_TIMEOUT_MS: '5000',
@@ -62,10 +66,12 @@ describe('buildConfig', () => {
       name: 'shop',
       ssl: true,
       logging: true,
+      poolMax: 2,
     });
     expect(config.throttle).toEqual({ ttlMs: 1000, limit: 5 });
     expect(config.payment).toEqual({
       apiUrl: 'https://sandbox.example.com/v1',
+      publicKey: 'pub_test',
       privateKey: 'prv_test',
       integrityKey: 'integrity_test',
       timeoutMs: 5000,

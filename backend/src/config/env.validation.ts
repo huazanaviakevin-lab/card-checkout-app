@@ -13,6 +13,7 @@ export const envValidationSchema = Joi.object({
   DB_NAME: Joi.string().required(),
   DB_SSL: Joi.boolean().default(false),
   DB_LOGGING: Joi.boolean().default(false),
+  DB_POOL_MAX: Joi.number().integer().min(1).max(50).default(10),
 
   THROTTLE_TTL_MS: Joi.number().integer().min(1).default(60000),
   THROTTLE_LIMIT: Joi.number().integer().min(1).default(100),
@@ -20,6 +21,7 @@ export const envValidationSchema = Joi.object({
   PAYMENT_API_URL: Joi.string()
     .uri({ scheme: ['https'] })
     .required(),
+  PAYMENT_PUBLIC_KEY: Joi.string().required(),
   PAYMENT_PRIVATE_KEY: Joi.string().required(),
   PAYMENT_INTEGRITY_KEY: Joi.string().required(),
   PAYMENT_TIMEOUT_MS: Joi.number().integer().min(1000).default(15000),

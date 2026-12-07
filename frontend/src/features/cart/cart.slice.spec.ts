@@ -1,5 +1,6 @@
 import { createAppStore } from '../../app/store';
 import { fakeExtra, PRODUCTS } from '../../test/render';
+import { fetchProducts } from '../products/products.slice';
 import {
   selectCartCount,
   selectCartItems,
@@ -96,6 +97,23 @@ describe('cart slice', () => {
     );
 
     expect(state.items).toEqual([{ productId: 'p2', quantity: 2 }]);
+  });
+
+  it('fits a restored cart to the stock when the products arrive', () => {
+    const [inStock, soldOut] = PRODUCTS;
+    const state = cartReducer(
+      withItems(
+        { productId: inStock.id, quantity: 9 },
+        { productId: soldOut.id, quantity: 1 },
+        { productId: 'gone', quantity: 2 },
+      ),
+      fetchProducts.fulfilled(
+        [{ ...inStock, stock: 4 }, soldOut],
+        'request-id',
+      ),
+    );
+
+    expect(state.items).toEqual([{ productId: inStock.id, quantity: 4 }]);
   });
 });
 

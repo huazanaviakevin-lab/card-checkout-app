@@ -1,6 +1,6 @@
 import { Product, ProductProps } from '../../domain/product/product';
 import { ProductImage } from '../../domain/product/product-image';
-import { ProductRepository } from '../ports/product.repository';
+import { ProductRepository, StockDecrease } from '../ports/product.repository';
 
 export const buildProduct = (overrides: Partial<ProductProps> = {}): Product =>
   Product.create({
@@ -36,17 +36,20 @@ export class InMemoryProductRepository implements ProductRepository {
     const exists = this.items.some((p) => p.id === productId);
     return Promise.resolve(exists ? this.image : null);
   }
-
-  decreaseStock(id: string, quantity: number): Promise<boolean> {
-    const index = this.items.findIndex((p) => p.id === id);
-    const product = this.items[index];
-    if (!product || product.stock < quantity) {
-      return Promise.resolve(false);
+  decreaseStock(changes: StockDecrease[]): Promise<boolean> {
+    const updated = [...this.items];
+    for (const { productId, quantity } of changes) {
+      const index = updated.findIndex((p) => p.id === productId);
+      const product = updated[index];
+      if (!product || product.stock < quantity) {
+        return Promise.resolve(false);
+      }
+      updated[index] = Product.create({
+        ...product.toPrimitives(),
+        stock: product.stock - quantity,
+      }).unwrapOr(product);
     }
-    this.items[index] = Product.create({
-      ...product.toPrimitives(),
-      stock: product.stock - quantity,
-    }).unwrapOr(product);
+    this.items.splice(0, this.items.length, ...updated);
     return Promise.resolve(true);
   }
 }

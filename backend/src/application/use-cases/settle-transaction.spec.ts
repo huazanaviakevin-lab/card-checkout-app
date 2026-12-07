@@ -15,24 +15,44 @@ import {
   InMemoryTransactionRepository,
 } from './transaction.test-helpers';
 
+const headphones = buildProduct({ stock: 5 });
+const speaker = buildProduct({
+  id: '0b9d6c1a-2e3f-4a5b-8c7d-6e5f4a3b2c1d',
+  price: 129900,
+  stock: 3,
+});
+
+const stocks = (products: InMemoryProductRepository) =>
+  products.items.map((product) => product.stock);
+
 const setup = () => {
-  const pending = buildTransaction({ quantity: 2, total: 392800 });
+  const pending = buildTransaction({
+    items: [
+      { productId: headphones.id, quantity: 2, unitPrice: 189900 },
+      { productId: speaker.id, quantity: 1, unitPrice: 129900 },
+    ],
+  });
   const transactions = new InMemoryTransactionRepository([pending]);
-  const products = new InMemoryProductRepository([buildProduct({ stock: 5 })]);
+  const products = new InMemoryProductRepository([headphones, speaker]);
   const deliveries = new InMemoryDeliveryRepository([buildDelivery()]);
   const settle = new SettleTransaction(transactions, products, deliveries);
   return { pending, transactions, products, deliveries, settle };
 };
 
 describe('SettleTransaction', () => {
-  it('approves the transaction, takes the stock and assigns the delivery', async () => {
+  it('approves the transaction, takes the stock of every item and assigns the delivery', async () => {
     const { pending, transactions, products, deliveries, settle } = setup();
+    const decrease = jest.spyOn(products, 'decreaseStock');
 
     const result = await settle.execute(pending, 'APPROVED');
 
     expect(result.isOk() && result.value.status).toBe('APPROVED');
     expect(transactions.items[0].status).toBe('APPROVED');
-    expect(products.items[0].stock).toBe(3);
+    expect(decrease).toHaveBeenCalledWith([
+      { productId: headphones.id, quantity: 2 },
+      { productId: speaker.id, quantity: 1 },
+    ]);
+    expect(stocks(products)).toEqual([3, 2]);
     expect(deliveries.items[0].status).toBe('ASSIGNED');
   });
 
@@ -45,7 +65,7 @@ describe('SettleTransaction', () => {
 
       expect(result.isOk() && result.value.status).toBe(status);
       expect(transactions.items[0].status).toBe(status);
-      expect(products.items[0].stock).toBe(5);
+      expect(stocks(products)).toEqual([5, 3]);
       expect(deliveries.items[0].status).toBe('PENDING');
     },
   );
@@ -69,7 +89,7 @@ describe('SettleTransaction', () => {
 
     expect(result.isOk() && result.value.status).toBe('APPROVED');
     expect(update).not.toHaveBeenCalled();
-    expect(products.items[0].stock).toBe(5);
+    expect(stocks(products)).toEqual([5, 3]);
   });
 
   it('skips the delivery when it no longer exists', async () => {

@@ -20,6 +20,10 @@ export const toTransactionHttpException = (
       return new NotFoundException(
         `Transaction ${error.transactionId} not found`,
       );
+    case 'TRANSACTION_ALREADY_EXISTS':
+      return new ConflictException(
+        `Transaction ${error.transactionId} already exists`,
+      );
     case 'TRANSACTION_PRODUCT_NOT_FOUND':
       return new NotFoundException(`Product ${error.productId} not found`);
     case 'TRANSACTION_CUSTOMER_NOT_FOUND':

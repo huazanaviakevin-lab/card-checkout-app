@@ -1,6 +1,18 @@
 import { TransactionStatus } from '../../domain/transaction/transaction';
 export const PAYMENT_GATEWAY = Symbol('PAYMENT_GATEWAY');
 export const CHECKOUT_FEES = Symbol('CHECKOUT_FEES');
+export const PAYMENT_PUBLIC_CONFIG = Symbol('PAYMENT_PUBLIC_CONFIG');
+export interface PaymentPublicConfig {
+  publicKey: string;
+  cardTokenUrl: string;
+}
+
+export interface AcceptanceTokens {
+  acceptanceToken: string;
+  termsUrl: string;
+  personalDataAuthToken: string;
+  personalDataPolicyUrl: string;
+}
 
 export interface CardPaymentRequest {
   reference: string;
@@ -20,4 +32,5 @@ export interface PaymentResult {
 export interface PaymentGateway {
   payWithCard(request: CardPaymentRequest): Promise<PaymentResult>;
   findPayment(id: string): Promise<PaymentResult>;
+  getAcceptanceTokens(): Promise<AcceptanceTokens>;
 }

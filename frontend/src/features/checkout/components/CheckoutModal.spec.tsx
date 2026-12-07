@@ -1,8 +1,9 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RootState } from '../../../app/store';
 import { CARD, DELIVERY, VALID_FORM } from '../../../test/checkout';
 import { PRODUCTS, renderWithStore } from '../../../test/render';
+import { initialPaymentState } from '../../payment/payment.slice';
 import { initialCheckoutState } from '../checkout.slice';
 import { CheckoutModal } from './CheckoutModal';
 
@@ -100,10 +101,34 @@ describe('CheckoutModal', () => {
     }
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
 
+    await waitFor(() => expect(store.getState().checkout.step).toBe('summary'));
+    expect(store.getState().payment.cardToken).toBe('tok_test_1');
     expect(store.getState().checkout).toMatchObject({
       step: 'summary',
       card: { lastFour: '4242' },
       delivery: { city: 'Bogotá' },
     });
+  });
+
+  it('shows the error when the card cannot be validated', () => {
+    renderWithStore(<CheckoutModal />, {
+      preloadedState: {
+        products: { items: PRODUCTS, status: 'succeeded', error: null },
+        cart: { items: [{ productId: headphones.id, quantity: 1 }] },
+        checkout: { ...initialCheckoutState, step: 'form' },
+        payment: {
+          ...initialPaymentState,
+          tokenizing: true,
+          tokenError: 'No pudimos validar la tarjeta.',
+        },
+      },
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'No pudimos validar la tarjeta.',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Validando tarjeta…' }),
+    ).toBeDisabled();
   });
 });

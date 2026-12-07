@@ -3,6 +3,11 @@ import userEvent from '@testing-library/user-event';
 import type { RootState } from '../../../app/store';
 import type { ThunkExtra } from '../../../app/thunk-extra';
 import { CARD, DELIVERY } from '../../../test/checkout';
+import { ACCEPTANCE } from '../../../test/payment';
+import {
+  initialPaymentState,
+  type PaymentState,
+} from '../../payment/payment.slice';
 import { fakeExtra, PRODUCTS, renderWithStore } from '../../../test/render';
 import { initialCheckoutState } from '../checkout.slice';
 import { CheckoutSummary } from './CheckoutSummary';
@@ -18,6 +23,10 @@ const speaker = {
 const renderSummary = (
   checkout: Partial<RootState['checkout']> = {},
   extra: ThunkExtra = fakeExtra(),
+  payment: Partial<PaymentState> = {
+    cardToken: 'tok_test_1',
+    acceptance: ACCEPTANCE,
+  },
 ) => {
   const view = renderWithStore(<CheckoutSummary />, {
     extra,
@@ -40,6 +49,7 @@ const renderSummary = (
         card: CARD,
         ...checkout,
       },
+      payment: { ...initialPaymentState, ...payment },
     },
   });
   return { ...view, user: userEvent.setup() };
@@ -94,7 +104,7 @@ describe('CheckoutSummary', () => {
     const button = await screen.findByRole('button', {
       name: /Pagar \$\s*522\.700/,
     });
-    expect(button).toBeEnabled();
+    expect(button).toBeDisabled();
     expect(extra.checkoutApi.getFees).toHaveBeenCalledTimes(1);
 
     const region = screen.getByRole('region', { name: 'Total a pagar' });
@@ -128,6 +138,42 @@ describe('CheckoutSummary', () => {
     expect(
       await screen.findByRole('button', { name: /Pagar \$\s*522\.700/ }),
     ).toBeInTheDocument();
+  });
+
+  it('asks to accept the terms and the data policy before paying', async () => {
+    const { user, store, extra } = renderSummary();
+    const pay = await screen.findByRole('button', {
+      name: /Pagar \$\s*522\.700/,
+    });
+
+    expect(
+      screen.getByRole('link', { name: 'términos y condiciones' }),
+    ).toHaveAttribute('href', ACCEPTANCE.termsUrl);
+    expect(
+      screen.getByRole('link', { name: 'tratamiento de mis datos personales' }),
+    ).toHaveAttribute('href', ACCEPTANCE.personalDataPolicyUrl);
+
+    await user.click(screen.getByRole('checkbox', { name: /términos/ }));
+    expect(pay).toBeDisabled();
+
+    await user.click(
+      screen.getByRole('checkbox', { name: /datos personales/ }),
+    );
+    expect(pay).toBeEnabled();
+
+    await user.click(pay);
+
+    expect(extra.paymentApi.createTransaction).toHaveBeenCalled();
+    expect(store.getState().checkout.step).toBe('result');
+  });
+
+  it('cannot pay without a card token', async () => {
+    renderSummary({}, fakeExtra(), { cardToken: null, acceptance: null });
+
+    expect(
+      await screen.findByRole('button', { name: /Pagar \$\s*522\.700/ }),
+    ).toBeDisabled();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
   it('goes back to the form to edit the data', async () => {
