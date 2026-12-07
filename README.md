@@ -23,6 +23,7 @@ Tienda en línea para comprar productos de tecnología con tarjeta de crédito. 
 6. [Pruebas y cobertura](#pruebas-y-cobertura)
 7. [Ejecutar en local](#ejecutar-en-local)
 8. [Desplegar en AWS](#desplegar-en-aws)
+9. [Uso de IA](#uso-de-ia)
 
 ---
 
@@ -123,7 +124,7 @@ Navegador ──► CloudFront ──┬─► S3          (la página web)
 └───────────────────────────────────────┘
 ```
 
-| Tabla               | Qué guarda guarda                                                                                        |
+| Tabla               | Qué guarda guarda                                                                                 |
 | ------------------- | ------------------------------------------------------------------------------------------------- |
 | `products`          | Los productos de la tienda, con precio, stock e imagen. Se llenan al crear la base de datos.      |
 | `customers`         | Los compradores: nombre, correo y celular.                                                        |
@@ -233,3 +234,30 @@ npm run destroy
 ```
 
 Al terminar, el despliegue muestra la dirección de la página y de Swagger.
+
+---
+
+## Uso de IA
+
+Usé dos herramientas de IA como apoyo durante el proyecto.
+
+### GitHub Copilot (en el editor)
+
+- Recomendaciones de código y autocompletado mientras escribía, para avanzar más rápido.
+
+### Claude Code (en la terminal)
+
+- **Inicio del proyecto**: crear la estructura inicial de carpetas y la configuración necesaria para empezar (backend, frontend y base de datos local).
+- **Base de datos**: sugerir el diagrama del modelo de datos.
+- **UI**: ayudar con el diseño de la interfaz y los estilos de la página.
+- **Pruebas unitarias**: escribir pruebas para llegar a más del 80 % de cobertura en backend y frontend.
+- **Seguridad**: revisar los encabezados HTTP, el manejo de las llaves del proveedor de pagos y que los datos de la tarjeta no se guarden.
+- **AWS**: ayudar con la configuración de la infraestructura y resolver los errores que salieron al desplegar.
+- **Errores**: encontrar y corregir fallas, como recuperar el pago cuando se recarga la página, guardar el carrito al recargar y que la tarifa base se sumara al total.
+- **Documentación**: ayudar a redactar y simplificar este README.
+
+### Lo que hice yo
+
+- Definí la infraestructura y las etapas del proyecto, con una rama por cada etapa.
+- Revisé y aprobé cada cambio sugerido por la IA, y probé la aplicación.
+- Hice todos los commits y pull requests.
